@@ -24,18 +24,30 @@ canvas{width:100%;background:#fff;border-radius:12px;display:block}
 const PART_B_CODE='GRAPHB';            // tell students this code when Part B (final task) starts
 const QUESTIONNAIRE_URL='';            // optional: paste your volition questionnaire (Google Form) link here
 const WRITE_MIN=20;                    // minutes for Draft 1 and the final task
-const AI_PROMPT=`You are an IELTS examiner. Below is the data of a graph and a description of it written by an EFL university student (IELTS Academic Writing Task 1 style).
-Give feedback using the 4 IELTS criteria: Task Achievement, Coherence and Cohesion, Lexical Resource, Grammatical Range and Accuracy.
-For EACH criterion:
-1) give an estimated band (0–9),
-2) list up to 3 specific problems, quoting the student's exact words,
-3) explain briefly how to fix each problem.
-Do NOT rewrite the whole text. Use simple English.
+const AI_PROMPT=`You are an IELTS writing tutor. Below is my IELTS Academic Writing Task 1 answer about the graph described below. Give feedback in 2 parts. Use simple English.
 
-GRAPH DATA:
+Part 1 – My text
+• Copy my text exactly. Do not fix or rewrite anything.
+• Make each mistake bold and put a number after it, like this: is increase [1].
+
+Part 2 – Feedback list
+For each number, write:
+• Mistake: the bold words
+• Type: be specific, for example subject-verb agreement, double verb, verb tense, article, preposition, singular/plural, word form, word choice, spelling, punctuation, run-on sentence, missing overview, missing key feature, wrong data, comparison, linking word, or paragraphing
+• IELTS criterion: Task Achievement, Coherence and Cohesion, Lexical Resource, or Grammatical Range and Accuracy
+• Why: one short sentence
+• Fix: a short suggestion for that part only
+
+Rules
+• Check the data in the graph. Tell me if I missed the overview, a key feature, or a comparison.
+• Give a maximum of 10 points. Put the most important ones first.
+• Do not rewrite my whole text, and do not give a band score.
+• End with one thing I did well.
+
+The graph:
 {{GRAPH}}
 
-STUDENT TEXT:
+My text:
 {{TEXT}}`;
 /* ============================= */
 const API=window.CE2_API||'',$=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
