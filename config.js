@@ -1,6 +1,6 @@
 /* ===== College English 2 – shared settings =====
    Paste your Apps Script Web app URL between the quotes (it ends with /exec). */
-window.CE2_API = 'https://script.google.com/macros/s/AKfycbyStXa1CSq5_qBebQtnzZTYTPpTrRrAKBGBS7dOMnLHn92UsOSSwVafxae7e2QbGjUL/exec';
+window.CE2_API = 'https://script.google.com/macros/s/AKfycbwA6j-JuXIeI59axqY-C118SUyKXWbf1TJu5779yIXmptsirX0LM8gvlcR6HHASEutI/exec';
 
 /* ---- do not edit below ---- */
 window.ce2Snap = function () {
