@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My Dashboard – College English 2</title>
+<script src="../config.js"></script>
+<style>
+:root{--bg:#0b0a12;--card:#17142a;--card2:#221d3d;--line:#4a3f7a;--acc:#9b7bff;--acc2:#c9b8ff;--txt:#ece8ff;--mut:#a59fc4;--ok:#3ecf8e;--bad:#ff6b7a;--gold:#ffc857}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% -10%,#2a1f55,#0b0a12 55%);color:var(--txt);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.wrap{max-width:900px;margin:0 auto;padding:14px 14px 60px}a{color:var(--acc2)}
+h1{font-size:22px;margin:4px 0}h2{font-size:16px;margin:0 0 10px;color:var(--acc2)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:10px 0}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:640px){.g2{grid-template-columns:1fr}}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:center}.stats div{background:var(--card2);border-radius:12px;padding:10px 4px}.stats b{display:block;font-size:20px}
+.mut{color:var(--mut);font-size:13px}
+.bar{height:10px;background:var(--card2);border-radius:9px;overflow:hidden;margin:4px 0 10px}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),var(--ok))}
+.sk{display:flex;justify-content:space-between;font-size:14px}.sk b{color:var(--gold)}
+.next{background:linear-gradient(135deg,#3a2f6e,#1f2f5a);border:1px solid var(--acc)}
+.next a{display:block;background:var(--acc);color:#fff;text-decoration:none;text-align:center;padding:11px;border-radius:12px;font-weight:700;margin-top:8px}
+.days{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}.days span{font-size:11px;text-align:center;padding:6px 0;border-radius:6px;background:var(--card2);color:var(--mut)}
+.days .a{background:#1f4a3c;color:#bff5dc}.days .b{background:#4a4220;color:#ffe9a8}.days .c{background:#4a2030;color:#ffc3cc}
+.q{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--card2);font-size:14px}
+.badge{display:inline-block;background:#2a2340;border:1px solid var(--gold);color:var(--gold);border-radius:999px;padding:4px 10px;margin:3px;font-size:13px}
+.code{font-family:ui-monospace,Consolas,monospace;font-size:14px;background:var(--card2);border-radius:8px;padding:6px 8px;margin:3px 0;display:flex;justify-content:space-between;gap:8px}
+button{font:inherit;color:var(--txt);background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:9px 12px;cursor:pointer}button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+input{width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:#0f0d1c;color:var(--txt);font:inherit}
+.opts{display:grid;gap:8px;margin-top:8px}.opts button{text-align:left}.opts .r{border-color:var(--ok);background:#173d33}.opts .w{border-color:var(--bad);background:#43202a}
+.res div{padding:6px 0;border-bottom:1px solid var(--card2);font-size:14px}
+.tag{font-size:11px;padding:2px 7px;border-radius:99px;background:var(--card2);color:var(--mut);margin-left:6px}
+</style></head><body><div class="wrap" id="app"></div>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const g=(k,d)=>{try{const v=localStorage.getItem('ce2vd_'+k);return v?JSON.parse(v):d}catch(e){return d}};const sv=(k,v)=>{try{localStorage.setItem('ce2vd_'+k,JSON.stringify(v))}catch(e){}};
+function hash(s){let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)>>>0}return h.toString(36).toUpperCase().padStart(7,'0').slice(-6)}
+const S=g('state',{name:'',xp:0,done:{},boss:{},badges:[]}),W=g('w1',{q:{}}),L=g('l1',{q:{}}),R=g('r1',{q:{}});
+const code=(t,d,sc)=>t+d+'-'+sc+'-'+hash(S.name.trim().toLowerCase()+'|'+t+d+'|'+sc+'|ce2-jiu');
+const BOSS=d=>(d%3===0&&d<=18)||[20,23,26,29,32,35,38,40].includes(d);
+const CEFR=b=>b>=6?'C2':b>=5?'C1':b>=4?'B2':b>=3?'B1':b>=2?'A2':b>0?'A1':'—';
+const BN={first:'First Steps',s3:'3-Day Streak',s7:'7-Day Streak',s14:'14-Day Streak',s30:'30-Day Streak',perf:'Near-Perfect Set',star9:'9-Star Day',c10:'Combo ×10',c25:'Combo ×25',back:'Comeback',boss:'Boss Slayer',half:'Halfway Hero',fin:'Finisher',wdragon:'Writing Dragon Slayer',lsiren:'Siren Slayer',rsphinx:'Sphinx Solver'};
+if(!S.name){$('#app').innerHTML='<h1>📊 My Dashboard</h1><div class="card">Start the <a href="../index.html">Vocabulary Drill</a> first and type your name.</div>'}else draw();
+function draw(){const P=window.ce2Snap();const lv=1+Math.floor(S.xp/400),into=S.xp%400;
+ const done=S.done||{};let nextDay=1;while(done[nextDay]!=null&&nextDay<40)nextDay++;if(nextDay<21&&Object.keys(done).some(k=>+k>=21)){nextDay=21;while(done[nextDay]!=null&&nextDay<40)nextDay++}
+ const dung=[['writing','Writing Dungeon','🐉',W,5],['listening','Listening Dungeon','🧜‍♀️',L,4],['reading','Reading Dungeon','🦁',R,4]];
+ const steps=[];if(done[nextDay]==null)steps.push([`Vocabulary Day ${nextDay}`,`../day${String(nextDay).padStart(2,'0')}/index.html`,'100 words + 50 questions']);
+ dung.forEach(([f,n,e,d,cnt])=>{const c=Object.keys(d.q||{}).length;if(c<cnt)steps.push([`${e} ${n}: clear chamber ${c+1} of ${cnt}`,`../${f}/index.html`,'Walk to the next guardian with a "!"']);else if(!d.boss)steps.push([`${e} ${n}: defeat the boss`,`../${f}/index.html`,'Real TOEFL practice test'])});
+ if(P.mist)steps.push([`Review ${P.mist} mistake${P.mist>1?'s':''}`,'#mist','Turn mistakes into points']);
+ const ns=steps[0];
+ const vocabPct=P.avg,vocabLbl=vocabPct>=90?'Excellent':vocabPct>=75?'Good':vocabPct>=60?'Developing':vocabPct?'Needs practice':'Not started';
+ const codes=[];Object.keys(done).sort((a,b)=>a-b).forEach(d=>{if(done[d]>0)codes.push(['Vocab Day '+d+' ('+done[d]+'/50)',code('D',d,done[d])])});Object.keys(S.boss||{}).forEach(d=>codes.push(['Boss quiz Day '+d+' ('+S.boss[d]+'/20)',code('B',d,S.boss[d])]));
+ [['W','Writing',W],['L','Listening',L],['R','Reading',R]].forEach(([t,n,d])=>{if(d.boss)codes.push([n+' Dungeon (band '+(d.boss/10).toFixed(1)+')',code(t,1,d.boss)])});
+ $('#app').innerHTML=`<div style="display:flex;align-items:center;gap:8px"><a href="../index.html">← Menu</a><span style="flex:1"></span><span class="mut" id="sy">${window.CE2_API?'🔄 synced with your lecturer':''}</span></div>
+ <h1>📊 ${esc(S.name)}</h1><div class="mut">Level ${lv} · ${into}/400 XP to Level ${lv+1}</div><div class="bar"><i style="width:${into/4}%"></i></div>
+ <div class="stats"><div><b>⭐ ${S.xp}</b><span class="mut">XP</span></div><div><b>🔥 ${S.streak||0}</b><span class="mut">streak · best ${S.best||0}</span></div><div><b>🧊 ${S.freezes||0}</b><span class="mut">freezes</span></div><div><b>🪙 ${S.coins||0}</b><span class="mut">coins</span></div></div>
+ ${ns?`<div class="card next"><h2>👉 Your next step</h2><b style="font-size:18px">${ns[0]}</b><div class="mut">${ns[2]}</div><a href="${ns[1]}">Go ▸</a>${steps.length>1?'<div class="mut" style="margin-top:8px">After that: '+steps.slice(1,3).map(s=>s[0]).join(' · ')+'</div>':''}</div>`:'<div class="card next"><h2>🏆 All caught up!</h2>Wait for the next lesson, or review your mistakes.</div>'}
+ <div class="g2"><div class="card"><h2>🎯 Skills & estimated level</h2>
+ <div class="sk"><span>📖 Vocabulary (${P.days}/40 days)</span><b>${vocabPct?vocabPct+'% · '+vocabLbl:'—'}</b></div><div class="bar"><i style="width:${vocabPct}%"></i></div>
+ ${[['✍️ Writing',P.W],['🎧 Listening',P.L],['📚 Reading',P.R]].map(([n,b])=>`<div class="sk"><span>${n}</span><b>${b?'Band '+b.toFixed(1)+' · '+CEFR(b):'boss not tried'}</b></div><div class="bar"><i style="width:${b/6*100}%"></i></div>`).join('')}
+ <div class="mut">TOEFL bands 1–6 ≈ CEFR A1–C2. Estimates from your practice tests only.</div></div>
+ <div class="card"><h2>🗺️ Dungeons</h2>${dung.map(([f,n,e,d,cnt])=>`<div class="q"><a href="../${f}/index.html">${e} ${n}</a><span>${Object.values(d.q||{}).reduce((a,b)=>a+b,0)}/${cnt*3}★ · ${d.boss?'boss ✓':'boss 🔒'}</span></div>`).join('')}<h2 style="margin-top:12px">🏅 Badges</h2>${(S.badges||[]).map(b=>`<span class="badge">${BN[b]||b}</span>`).join('')||'<span class="mut">No badges yet.</span>'}</div></div>
+ <div class="card"><h2>📅 Vocabulary days</h2><div class="days">${Array.from({length:40},(_,k)=>{const d=k+1,s=done[d];const c=s==null?'':s>=45?'a':s>=35?'b':'c';return `<span class="${c}" title="${s!=null?s+'/50':''}">${d}${BOSS(d)&&S.boss&&S.boss[d]!=null?'👹':''}</span>`}).join('')}</div><div class="mut" style="margin-top:6px">🟩 45+ · 🟨 35–44 · 🟥 below 35 · 👹 boss quiz done</div></div>
+ <div class="card" id="mist"><h2>🔁 Mistake bank (${P.mist})</h2><div class="mut">Questions you missed in practice. Answer correctly to remove them (+3 XP each).</div><div id="mq"></div><button class="pri" id="mbtn" ${P.mist?'':'disabled'} style="margin-top:8px">Review mistakes</button></div>
+ <div class="card"><h2>🔎 Word finder (all 40 days)</h2><input id="ws" placeholder="Type a word or Indonesian meaning…"><div class="res" id="wr"></div></div>
+ <div class="card"><h2>🎟 My completion codes</h2>${codes.map(([n,c])=>`<div class="code"><span>${n}</span><b>${c}</b></div>`).join('')||'<span class="mut">No codes yet.</span>'}</div>
+ <div class="card"><h2>⏰ Study reminders</h2><div class="mut">Add a repeating reminder to your phone calendar (you choose the time).</div><div style="display:flex;gap:8px;align-items:center;margin:8px 0;flex-wrap:wrap"><label class="mut">Time</label><input id="rt" type="time" value="19:00" style="width:auto"></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="pri" onclick="cal('vocab','g')">📅 Google Calendar · Vocab Drill (Mon–Wed)</button><button onclick="cal('dungeon','g')">📅 Google Calendar · Dungeon time (Thu)</button><button onclick="cal('vocab','i')">🍎 Other calendar (.ics) · Vocab</button></div></div>
+ <div class="card"><h2>🧰 Study tips</h2><ul style="margin:0;padding-left:18px;line-height:1.7"><li>🔥 Streak = class days (Mon–Wed). Thu–Sun never break it, but studying then still adds +1.</li><li>🧊 Freezes save your streak if you miss a class day. Earn one every 3 strong days (45+/50).</li><li>Practice Listening with headphones and take notes with symbols (→ ↑ ↓ =).</li><li>In Reading, read the question first, then scan for the key word.</li><li>In Writing, always add a specific example and check your verbs before submitting.</li></ul></div>`;
+ $('#mbtn').onclick=review;let WD=null,tm;
+ $('#ws').oninput=()=>{clearTimeout(tm);tm=setTimeout(async()=>{const q=$('#ws').value.trim().toLowerCase();if(q.length<2){$('#wr').innerHTML='';return}if(!WD){$('#wr').innerHTML='<div class="mut">Loading words…</div>';WD=[];await Promise.all(Array.from({length:40},(_,k)=>fetch(`../day${String(k+1).padStart(2,'0')}/index.html`).then(r=>r.text()).then(t=>{const m=t.match(/const D=(\{.*?\});\nconst LS/s);if(m){const d=JSON.parse(m[1]);d.words.forEach(w=>WD.push([k+1,...w]))}}).catch(()=>{})))}
+  const hits=WD.filter(w=>w[1].toLowerCase().includes(q)||String(w[3]).toLowerCase().includes(q)).slice(0,30);$('#wr').innerHTML=hits.map(w=>`<div><b>${esc(w[1])}</b><span class="tag">Day ${w[0]}</span><br><span class="mut">${esc(w[2])} · ${esc(w[3])} · ${esc(w[4])}</span><br><i class="mut">${esc(w[5])}</i></div>`).join('')||'<div class="mut">No match.</div>'},300)};
+ window.ce2Sync&&ce2Sync(true)}
+function cal(kind,how){const [h,mi]=($('#rt').value||'19:00').split(':');const d=new Date();const want=kind==='vocab'?1:4;while(d.getDay()!==want)d.setDate(d.getDate()+1);const p=n=>String(n).padStart(2,'0');
+ const st=d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'T'+p(h)+p(mi)+'00',e=new Date(d);e.setHours(+h,+mi+20);const en=e.getFullYear()+p(e.getMonth()+1)+p(e.getDate())+'T'+p(e.getHours())+p(e.getMinutes())+'00';
+ const site=location.href.replace(/me\/(index\.html)?.*$/,'');const title=kind==='vocab'?'📖 College English 2 · Vocab Drill (100 words)':'🗺️ College English 2 · Dungeon & boss practice';const rr='RRULE:FREQ=WEEKLY;BYDAY='+(kind==='vocab'?'MO,TU,WE':'TH');const det='Keep your streak! Open: '+site;
+ if(how==='g'){window.open('https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(title)+'&details='+encodeURIComponent(det)+'&dates='+st+'/'+en+'&ctz=Asia/Jakarta&recur='+encodeURIComponent(rr),'_blank');return}
+ const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//CE2//EN','BEGIN:VEVENT','UID:'+Date.now()+'@ce2','DTSTAMP:'+st,'DTSTART;TZID=Asia/Jakarta:'+st,'DTEND;TZID=Asia/Jakarta:'+en,rr,'SUMMARY:'+title,'DESCRIPTION:'+det,'BEGIN:VALARM','TRIGGER:-PT0M','ACTION:DISPLAY','DESCRIPTION:'+title,'END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'}));a.download='ce2-reminder.ics';a.click()}
+function review(){let ms=g('mist',[]);if(!ms.length){draw();return}const it=ms[0];const opts=it.o.slice().sort(()=>Math.random()-.5);
+ $('#mq').innerHTML=`<div style="margin-top:10px"><b>${esc(it.q.replace(/\*/g,''))}</b><div class="opts">${opts.map(o=>`<button>${esc(o)}</button>`).join('')}</div><div id="mf" class="mut" style="margin-top:6px"></div></div>`;$('#mbtn').style.display='none';
+ document.querySelectorAll('#mq .opts button').forEach(b=>b.onclick=()=>{if(b.parentNode.dataset.d)return;b.parentNode.dataset.d=1;const ok=b.textContent===it.a;document.querySelectorAll('#mq .opts button').forEach(x=>{if(x.textContent===it.a)x.classList.add('r')});
+  ms=g('mist',[]);ms.shift();if(!ok){b.classList.add('w');ms.push(it)}else{S.xp+=3;sv('state',S)}sv('mist',ms);$('#mf').innerHTML=(ok?'✔ Removed from your mistake bank! +3 XP':'✘ Answer: '+esc(it.a)+' · it stays in your bank')+` · ${ms.length} left <button id="mn" class="pri" style="margin-left:6px">${ms.length?'Next':'Done'}</button>`;$('#mn').onclick=()=>ms.length?review():draw()})}
+</script></body></html>

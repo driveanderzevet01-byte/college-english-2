@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Writing Dungeon – College English 2</title>
+<meta name="claude:search" content="A dungeon-style walkable game for practicing TOEFL writing. Students move a character between torch-lit chambers, talk to guardians who teach Build a Sentence, academic discussion posts, opinion paragraphs, error correction and email writing, then face a dragon boss that runs a full timed TOEFL Writing practice test.">
+<script src="../config.js"></script>
+<style>
+:root{--bg:#0b0a12;--card:#17142a;--card2:#221d3d;--line:#4a3f7a;--acc:#9b7bff;--acc2:#c9b8ff;--txt:#ece8ff;--mut:#a59fc4;--ok:#3ecf8e;--bad:#ff6b7a;--gold:#ffc857}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
+canvas#g{display:block;width:100vw;height:100vh;touch-action:none}
+.hud{position:fixed;top:8px;left:8px;right:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;z-index:10;pointer-events:none}
+.hud .chip{pointer-events:auto;background:rgba(23,20,42,.85);border:1px solid var(--line);border-radius:999px;padding:5px 10px;font-size:13px;white-space:nowrap}
+.hud a{color:var(--acc2);text-decoration:none}
+.sp{flex:1}
+.btnc{cursor:pointer}
+#joy{position:fixed;left:22px;bottom:22px;width:120px;height:120px;border-radius:50%;background:rgba(155,123,255,.12);border:2px solid rgba(155,123,255,.35);z-index:10;display:none;touch-action:none}
+#joy i{position:absolute;left:40px;top:40px;width:40px;height:40px;border-radius:50%;background:rgba(201,184,255,.6)}
+#talk{position:fixed;right:22px;bottom:30px;z-index:10;display:none;font-size:17px;padding:14px 22px;border-radius:999px;background:var(--acc);color:#fff;border:0;font-weight:700;box-shadow:0 0 18px var(--acc)}
+.hint{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);font-size:12px;color:var(--mut);z-index:9;background:rgba(11,10,18,.7);padding:4px 10px;border-radius:9px;pointer-events:none;text-align:center}
+#dlg{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);width:min(680px,94vw);background:rgba(23,20,42,.97);border:2px solid var(--acc);border-radius:16px;padding:14px 16px;z-index:20;display:none}
+#dlg .who{font-weight:700;color:var(--gold);margin-bottom:4px}
+#dlg .txt{min-height:44px;line-height:1.5}
+#dlg .row{margin-top:10px}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>button{flex:1}
+button{font:inherit;color:var(--txt);background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px 14px;cursor:pointer}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+button:disabled{opacity:.4;cursor:not-allowed}
+#modal{position:fixed;inset:0;background:rgba(8,7,14,.96);z-index:30;display:none;overflow:auto}
+#modal .in{max-width:720px;margin:0 auto;padding:16px 14px 80px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:10px 0;line-height:1.55}
+.card h2{margin:0 0 8px;font-size:19px}.card h3{margin:12px 0 6px;font-size:16px;color:var(--acc2)}
+.mut{color:var(--mut);font-size:13px}
+.ex{background:var(--card2);border-left:3px solid var(--acc);padding:8px 10px;border-radius:8px;margin:6px 0}
+.ok{color:var(--ok)}.no{color:var(--bad)}
+.tip{background:#2a2312;border-left:3px solid var(--gold);padding:8px 10px;border-radius:8px;margin:8px 0;font-size:14px}
+.bar{height:8px;background:var(--card2);border-radius:9px;overflow:hidden;margin:8px 0}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),var(--ok));transition:width .3s}
+.opts{display:grid;gap:8px;margin-top:10px}.opts button{text-align:left}
+.opts button.right{border-color:var(--ok);background:#173d33;animation:pop .45s}.opts button.wrong{border-color:var(--bad);background:#43202a;animation:shake .4s}
+@keyframes pop{40%{transform:scale(1.05)}}@keyframes shake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+.ctx{background:var(--card2);border-radius:12px;padding:10px 12px;margin-bottom:10px}
+.slots{min-height:54px;border:2px dashed var(--line);border-radius:12px;padding:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.chunks{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chunk{background:#2d2552;border:1px solid var(--acc);border-radius:10px;padding:8px 11px;font-size:15px}
+.slots .chunk{background:#3a2f6e}
+textarea{width:100%;min-height:200px;background:#0f0d1c;color:var(--txt);border:1px solid var(--line);border-radius:12px;padding:12px;font:15px/1.6 system-ui;-webkit-user-select:text;user-select:text;resize:vertical}
+input.nm{width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--txt);font:inherit;-webkit-user-select:text;user-select:text}
+.ck{font-size:14px;margin:3px 0}.ck.on{color:var(--ok)}
+.post{background:var(--card2);border-radius:12px;padding:10px 12px;margin:8px 0;font-size:15px}.post b{color:var(--acc2)}
+.tabs{display:flex;gap:6px;margin:8px 0}.tabs button{flex:1;padding:8px}.tabs button.on{background:var(--acc);color:#fff}
+.rub{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}.rub button{padding:10px 0}.rub button.on{background:var(--gold);color:#000}
+.timer{font-weight:700;color:var(--gold)}
+.big{font-size:42px;font-weight:800;text-align:center}
+.stars{font-size:46px;text-align:center;color:#3a3466;letter-spacing:6px}.stars .on{color:var(--gold)}
+.badge{display:inline-block;background:#2a2340;border:1px solid var(--gold);color:var(--gold);border-radius:999px;padding:4px 10px;margin:3px;font-size:13px}
+.code{font-family:ui-monospace,Consolas,monospace;font-size:24px;letter-spacing:2px;text-align:center;background:var(--card2);border:1px dashed var(--acc);border-radius:12px;padding:12px;margin:10px 0}
+.toast{position:fixed;left:50%;top:50px;transform:translateX(-50%);background:var(--card2);border:1px solid var(--gold);color:var(--gold);padding:8px 14px;border-radius:999px;z-index:60;font-weight:700;transition:opacity .4s}
+.fxp{position:fixed;transform:translateX(-50%);color:var(--gold);font-weight:800;font-size:20px;pointer-events:none;z-index:70;animation:up 1s ease-out forwards}@keyframes up{to{transform:translate(-50%,-70px);opacity:0}}
+.ql{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--card2)}
+.wm{position:absolute;inset:0;pointer-events:none;opacity:.06;background-repeat:repeat}
+.rel{position:relative}
+</style></head><body>
+<canvas id="g"></canvas>
+<div class="hud"><a class="chip" href="../index.html">← Menu</a><span class="sp"></span><span class="chip" id="hxp"></span><span class="chip" id="hco"></span><a class="chip" href="../me/index.html">📊</a><span class="chip">🔥 <span id="hst"></span></span><span class="chip btnc" onclick="journal()">📜 Journal</span><span class="chip btnc" onclick="closeDlg();tutorial()">❓</span><span class="chip btnc" id="hmu" onclick="toggleMute()"></span></div>
+<div id="joy"><i></i></div><button id="talk" onclick="interact()">💬 Talk</button>
+<div class="hint" id="hint">Move: arrow keys / WASD · tap the floor · joystick on phone · Talk: E</div>
+<div id="dlg"><div class="who" id="dwho"></div><div class="txt" id="dtxt"></div><div class="row" id="dbtn"></div></div>
+<div id="modal"><div class="in" id="min"></div></div>
+<script>
+/* ================= STATE (shared with vocab drill) ================= */
+const LS='ce2vd_',$=s=>document.querySelector(s);
+const ld=(k,d)=>{try{const v=localStorage.getItem(LS+k);return v?JSON.parse(v):d}catch(e){return d}};
+const sv=(k,v)=>{try{localStorage.setItem(LS+k,JSON.stringify(v))}catch(e){}};
+let S=ld('state',{name:'',xp:0,done:{},boss:{},streak:0,last:'',freezes:0,perfect:0,badges:[],best:0});S.coins=S.coins||0;
+const save=()=>sv('state',S);
+let W=ld('w1',{q:{},boss:null});const saveW=()=>sv('w1',W);
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function hash(s){let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)>>>0}return h.toString(36).toUpperCase().padStart(7,'0').slice(-6)}
+const mkCode=(t,d,sc)=>t+d+'-'+sc+'-'+hash(S.name.trim().toLowerCase()+'|'+t+d+'|'+sc+'|ce2-jiu');
+const level=()=>1+Math.floor(S.xp/400);
+function hud(){const hs=$('#hst');if(hs)hs.textContent=S.streak||0;$('#hxp').textContent='⭐ '+S.xp+' XP · Lv '+level();$('#hco').textContent='🪙 '+S.coins;$('#hmu').textContent=muted()?'🔇':'🔊'}
+function addXP(n,c){S.xp+=n;if(c)S.coins+=c;save();hud()}
+function toast(t){const e=document.createElement('div');e.className='toast';e.style.top=(50+document.querySelectorAll('.toast').length*44)+'px';e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.style.opacity=0,1500);setTimeout(()=>e.remove(),2000)}
+function floatXP(el,t){try{const r=el.getBoundingClientRect(),f=document.createElement('div');f.className='fxp';f.textContent=t;f.style.left=(r.left+r.width/2)+'px';f.style.top=r.top+'px';document.body.appendChild(f);setTimeout(()=>f.remove(),1000)}catch(e){}}
+function badge(id,l){if(!S.badges.includes(id)){S.badges.push(id);save();toast('🏅 '+l)}}
+/* sound */
+let AC=null;const muted=()=>ld('mute',0);
+function tone(f,st,du,ty='sine',v=.18){try{if(muted())return;AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=ty;o.frequency.value=f;g.gain.setValueAtTime(v,AC.currentTime+st);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+st+du);o.connect(g);g.connect(AC.destination);o.start(AC.currentTime+st);o.stop(AC.currentTime+st+du+.02)}catch(e){}}
+const SFX={ok:()=>{tone(660,0,.12);tone(990,.09,.18)},bad:()=>{tone(220,0,.18,'square',.08);tone(170,.12,.25,'square',.08)},win:()=>{[523,659,784,1047,784,1047].forEach((f,i)=>tone(f,i*.11,.2,'triangle'))},talk:()=>tone(880,0,.06,'triangle',.08),portal:()=>{[300,450,600,900].forEach((f,i)=>tone(f,i*.07,.2,'sine',.1))}};
+function toggleMute(){sv('mute',muted()?0:1);hud()}
+/* anti copy */
+['contextmenu','copy','cut','dragstart'].forEach(ev=>document.addEventListener(ev,e=>{if(e.target.tagName!=='TEXTAREA'&&e.target.tagName!=='INPUT')e.preventDefault()}));
+document.addEventListener('paste',e=>{if(e.target.tagName==='TEXTAREA'){e.preventDefault();toast('✋ Pasting is off – type your own answer')}});
+document.addEventListener('drop',e=>{if(e.target.tagName==='TEXTAREA')e.preventDefault()});
+
+/* ================= CONTENT ================= */
+const BAS_P=[
+["Do you know when the library closes today?",["I'm not sure","what time","it","closes","on Fridays."],"Indirect question: question word + subject + verb (what time it closes), NOT 'what time does it close'."],
+["Why were you late for class?",["The bus","I was waiting for","was delayed","because of","the heavy rain."],"Find the main subject + verb first: The bus … was delayed. 'I was waiting for' describes the bus."],
+["What did the professor say about the essay?",["She asked","us","to submit","it","before Friday."],"ask + person + to-verb: asked us to submit it."],
+["Have you finished the group project?",["Not yet,","we still","need to","add","the conclusion."],"Adverbs like 'still' go before the main verb: we still need to…"],
+["Could you tell me where the lab is?",["The lab","is located","on the third floor","next to","the library."],"Place phrases follow the verb: is located on the third floor next to the library."],
+["How was the seminar yesterday?",["It was","more interesting","than","I","had expected."],"Comparison: more + adjective + than + clause."],
+["Did you hear about the new schedule?",["Yes,","classes","will start","thirty minutes","earlier","next week."],"Order: subject + verb + how much + how + when."],
+["Can I borrow your notes?",["Sure,","but please","return them","by tomorrow","morning."],"Polite request: please + verb + object + time."],
+["Why did you choose this major?",["I have always","been interested in","how","people","learn languages."],"'how people learn' = indirect question, so no 'do' and normal word order."],
+["What should I do if I miss the quiz?",["You should","email","the lecturer","as soon as","possible."],"Modal + verb + object + 'as soon as possible'."]];
+const BAS_M=[
+["Did the manager approve your request?",["She wanted to know","why","I","needed","so many","days off."],"Reported question: why + subject + verb (why I needed)."],
+["What happened to the old cafeteria?",["It","has been","turned into","a study room","for","graduate students."],"Present perfect passive: has been + past participle."],
+["Are you coming to the workshop tonight?",["I would","come","if","I","didn't have","a shift."],"Second conditional: would + verb … if + past simple."],
+["Do you remember where we parked?",["I can't remember","whether","we","parked","on level two","or three."],"whether + subject + verb, then the two choices."],
+["How did the experiment go?",["The results","were","not as clear","as","we","had hoped."],"not as + adjective + as + clause."],
+["Why is the road closed?",["The bridge","is being","repaired","after","last week's","flood."],"Present continuous passive: is being + past participle."],
+["Did you like the novel?",["The ending","was","so surprising","that","I","read it twice."],"so + adjective + that + result."],
+["Who is giving the guest lecture?",["A researcher","whose work","focuses on","climate change","will","speak."],"Relative clause 'whose work focuses on…' sits right after the noun it describes."],
+["What did your advisor suggest?",["She suggested","that","I","take","fewer courses","next semester."],"suggest that + subject + base verb (take, not takes)."],
+["Have you ever been to Japan?",["No, but","I","have been","planning","a trip","for years."],"Present perfect continuous: have been + -ing + for + time."]];
+const CHECK1=[
+{q:"Which sentence is correct?",o:["Do you know where the library is?","Do you know where is the library?","Do you know where does the library is?","Do you know the library where is?"],a:0,e:"In an indirect question, use normal order: where + subject + verb."},
+{q:"Which word order is natural?",o:["I study in the library every evening.","I study every evening in the library.","Every evening I in the library study.","I in the library study every evening."],a:0,e:"Usual order: subject + verb + PLACE + TIME."},
+{q:"Where does 'always' go?",o:["She is always late for class.","She always is late for class.","Always she is late for class.","She is late always for class."],a:0,e:"Frequency adverbs go AFTER 'be' but BEFORE other main verbs (She always arrives…)."}];
+const CHECK2=[
+{q:"Which opening states a clear opinion?",o:["In my view, face-to-face classes are more effective.","Online classes and offline classes are both classes.","This is a very interesting question for many people.","Andi and Maya talked about online classes."],a:0,e:"Start with YOUR position in one clear sentence."},
+{q:"Which sentence adds a NEW idea instead of repeating a classmate?",o:["Another problem is that slow internet makes discussions difficult.","Like Maya said, students lose focus online.","I agree with Andi that videos can be watched again.","Maya thinks real classrooms are better for students."],a:0,e:"Graders reward a new contribution, not a summary of the posts."},
+{q:"Which sentence is an EXAMPLE?",o:["For instance, in my high school, only three students spoke in online classes.","Online learning has many advantages and disadvantages.","Therefore, I think universities should be careful.","Education is very important for everyone."],a:0,e:"An example is specific: a real situation, person, place, or number."}];
+const ORDER3=["Reading every day is one of the most valuable habits a student can have.","First, it helps students learn new vocabulary without memorizing long lists.","Second, regular reading improves concentration, which is useful during long exams.","For example, students who read novels often find it easier to focus on long TOEFL passages.","Therefore, students should spend at least twenty minutes reading every day."];
+const CHECK3=[{q:"Which is the best TOPIC SENTENCE for a paragraph about part-time jobs?",o:["I believe part-time jobs are useful for university students.","My cousin works at a café near my house.","Many students have jobs, and some do not.","In conclusion, jobs are good."],a:0,e:"A topic sentence gives the topic + your opinion, and is not too narrow (example) or too general."}];
+const FORGE=[
+{q:"Choose the correct sentence.",o:["She doesn't like spicy food.","She don't like spicy food.","She not like spicy food.","She doesn't likes spicy food."],a:0,e:"he/she/it + doesn't + base verb."},
+{q:"Choose the correct sentence.",o:["There are many students in the hall.","There is many students in the hall.","There have many students in the hall.","It has many students in the hall."],a:0,e:"There are + plural noun."},
+{q:"Choose the correct sentence.",o:["I visited Bali last year.","I have visited Bali last year.","I was visit Bali last year.","I am visiting Bali last year."],a:0,e:"Finished time (last year) → past simple, not present perfect."},
+{q:"Choose the correct sentence.",o:["He is good at mathematics.","He is good in mathematics.","He is good on mathematics.","He is good for mathematics."],a:0,e:"good AT + skill/subject."},
+{q:"Choose the correct sentence.",o:["The information is very useful.","The informations are very useful.","The information are very useful.","An information is very useful."],a:0,e:"'Information' is uncountable: no -s, singular verb."},
+{q:"Choose the correct sentence.",o:["I agree with Maya's idea.","I am agree with Maya's idea.","I am agreeing Maya's idea.","I agreed to Maya's idea now."],a:0,e:"'Agree' is a verb: I agree (not 'I am agree')."},
+{q:"Choose the correct sentence.",o:["Although it rained, we played outside.","Although it rained, but we played outside.","Although it rained but we played outside.","Although rained, but we played outside."],a:0,e:"Use ONE linker: although … , (no 'but')."},
+{q:"Choose the correct sentence.",o:["Everyone has a laptop in this class.","Everyone have a laptop in this class.","Everyone are having a laptop in this class.","Everyones have a laptop in this class."],a:0,e:"Everyone / everybody / each takes a singular verb."},
+{q:"Choose the correct sentence.",o:["He suggested that I take a rest.","He suggested me to take a rest.","He suggested me taking a rest.","He suggested to me take a rest."],a:0,e:"suggest that + subject + base verb (or suggest + -ing)."},
+{q:"Choose the correct sentence.",o:["She is a university student.","She is an university student.","She is the university student now.","She is university student."],a:0,e:"'University' starts with a /j/ sound, so use 'a'."},
+{q:"Choose the correct sentence.",o:["Because I was tired, I went to bed.","Because I was tired. I went to bed.","Because tired, I went to bed.","I was tired because. I went to bed."],a:0,e:"A 'because' clause alone is a fragment; join it to the main clause."},
+{q:"Choose the correct sentence.",o:["The number of students is increasing.","The number of students are increasing.","The number of students have increased now.","A number of student is increasing."],a:0,e:"'The number of …' is singular (is); 'A number of students' is plural (are)."}];
+const CHECK5=[
+{q:"Best greeting for an email to your lecturer?",o:["Dear Dr. Lee,","Hey Lee!","Hi bro,","To whom it is,"],a:0,e:"Use 'Dear' + title + family name."},
+{q:"Which sentence clearly states the PURPOSE?",o:["I am writing to explain why I missed Tuesday's class.","I want to tell you something about many things.","This email is long, sorry.","How are you? I hope you are fine and happy."],a:0,e:"Your first line after the greeting should say why you are writing."}];
+const AD=[
+{prof:"This week we are discussing online learning. Many universities now offer courses fully online. Do you think online classes are as effective as face-to-face classes? Why or why not?",posts:[["Andi","I think online classes are just as good. Students can watch recorded lectures again and again, so they understand the material better."],["Maya","I disagree. In a real classroom, students can ask questions immediately and work with classmates. Online, many students lose focus."]],names:["andi","maya"],
+models:{weak:["I agree with Andi. Online class is good because we can watch again. It is easy and cheap. I like online class. So online class is same with face to face class.","Too short (under 100 words), repeats Andi, no example, several grammar errors."],ok:["In my opinion, online classes are not as effective as face-to-face classes. I agree with Maya that students can lose focus easily at home. For example, when I had online classes in high school, I often opened social media during the lesson. Also, it is difficult to ask questions because the internet is sometimes slow. However, online classes are useful for students who live far away. Overall, I still prefer face-to-face classes.","Clear opinion, an example, mostly correct. Could add a more original idea and more varied language."],strong:["Although Andi is right that recorded lectures allow students to review difficult material, I believe face-to-face classes are still more effective for most first-year students. Learning is not only about receiving information; it is also about interaction. In a classroom, a lecturer can notice when students look confused and explain the point in a different way immediately. Online, this kind of quick feedback rarely happens, especially when cameras are turned off. For example, in my last year of high school, our class discussions became much shorter after we moved online because only a few students spoke. Therefore, I think universities should use online materials to support real classes, not to replace them.","Responds to a classmate, adds a NEW idea (feedback/interaction), specific example, varied and accurate language, 110+ words."]}},
+{prof:"Many cities are struggling with traffic jams. Which is a better solution: building more roads or improving public transportation? Explain your choice.",posts:[["Andi","Improving public transportation is better. One bus can carry fifty people, so it takes many cars off the road."],["Maya","Building more roads is faster. In my city, most people use motorcycles, and they will not change to buses easily."]],names:["andi","maya"],
+models:{strong:["I agree with Andi that public transportation is the better long-term solution, but Maya raises an important point about people's habits. New roads usually fill up with more vehicles within a few years, so they only move the problem to a later time. A good public system, on the other hand, can change habits if it is cheap, safe, and connected. For example, after the MRT opened in Jakarta, many of my friends stopped riding motorcycles to work because the train is faster during rush hour. Therefore, governments should invest in public transportation and make it easy for motorcycle users to switch, for instance by building parking areas near stations.","Uses both classmates, adds a new idea (habits + induced traffic), local example, clear conclusion."]}}];
+const AD_MOCK={prof:"Some universities require every student to do community service (for example, teaching children or cleaning public areas) before they can graduate. Do you think this requirement is a good idea? Why or why not?",posts:[["Rina","Yes. Community service teaches students responsibility and helps them understand real problems in society, not only theories."],["Kevin","I don't think it should be required. Many students already have part-time jobs and heavy coursework, so they don't have extra time."]],names:["rina","kevin"],
+model:"I understand Kevin's concern about time, but I still believe community service should be required, as long as universities make it flexible. Rina is right that it connects classroom learning to real life, and I would add that it also helps students discover their future careers. For example, a friend of mine taught English to children in a small village for two weeks, and that experience made her decide to become a teacher. To solve the time problem, universities could let students choose short projects during semester breaks or count online volunteering. In this way, students gain experience without failing their classes or losing their jobs."};
+const PARA={task:"Some people think university students should have part-time jobs while they study. Do you agree or disagree? Write ONE paragraph (120–160 words) with a topic sentence, two reasons, an example, and a concluding sentence.",
+model:"I believe that university students should have part-time jobs, as long as the jobs do not take too much time. First, working helps students learn how to manage money. When students earn their own salary, they understand its value and spend it more carefully. Second, a part-time job gives practical experience that cannot be learned in class. For example, my cousin worked at a café during her first year, and she improved her communication skills and her confidence in speaking with customers. These skills helped her get an internship later. In conclusion, part-time jobs can prepare students for their future careers, so I think they are a good idea for university students, especially if they work fewer than fifteen hours a week."};
+const EMAIL={task:"You missed an important class because you were sick. Write an email to your lecturer, Dr. Lee. In your email: (1) explain why you missed the class, (2) ask what you need to do to catch up, (3) ask if you can submit the assignment two days late.",points:["Why you missed the class","How to catch up","Ask to submit late"],
+model:"Dear Dr. Lee,\n\nI am writing to explain why I missed your class on Tuesday. I had a high fever and the doctor told me to rest at home for two days. I have attached the doctor's note to this email.\n\nCould you please tell me what I need to do to catch up? I would like to know which chapters were discussed and whether there were any new instructions for the project.\n\nIn addition, I would like to ask if I may submit the reading assignment two days late, on Friday instead of Wednesday. I want to make sure that my work is complete and of good quality.\n\nThank you very much for your understanding.\n\nBest regards,\nDewi Lestari"};
+const EMAIL_MOCK={task:"You bought a laptop online, but it arrived with a cracked screen. Write an email to the online store. In your email: (1) describe the problem, (2) explain how it affects your studies, (3) ask for a replacement or a refund.",points:["Describe the problem","How it affects your studies","Ask for replacement/refund"],
+model:"Dear Customer Service Team,\n\nI am writing about the laptop I ordered from your store last week (order number 4471). When I opened the box yesterday, I found that the screen was cracked in the right corner, and part of the display does not work.\n\nThis is a serious problem for me because I am a university student and I need the laptop to write assignments and join online classes. At the moment I have to borrow my brother's computer, which is very inconvenient.\n\nCould you please send me a replacement as soon as possible? If that is not possible, I would like a full refund. I can send photos of the damage if needed.\n\nThank you for your help.\n\nSincerely,\nAri Wibowo"};
+const RUB=["0 · No answer / copied the prompt","1 · Very short or mostly off topic","2 · Limited ideas, many errors, hard to follow","3 · Mostly relevant, ideas partly developed, noticeable errors","4 · Clear and on task, reasons + example, minor errors","5 · Fully on task, well developed, varied & accurate language"];
+
+const QUESTS=[
+{id:'q1',npc:'golem',title:'Chamber of Order · Build a Sentence',xp:60},
+{id:'q2',npc:'sage',title:'Hall of Debate · Academic Discussion',xp:80},
+{id:'q3',npc:'knight',title:'Paragraph Keep · Opinion Paragraph',xp:80},
+{id:'q4',npc:'goblin',title:"Editor's Forge · Fix the Errors",xp:60},
+{id:'q5',npc:'owl',title:"Scribe's Nook · Email Speedrun",xp:40}];
+
+/* ================= MAP ================= */
+const MW=36,MH=26,T=46;
+const grid=[];for(let y=0;y<MH;y++){grid.push(Array(MW).fill(1))}
+const carve=(x1,y1,x2,y2)=>{for(let y=y1;y<=y2;y++)for(let x=x1;x<=x2;x++)grid[y][x]=0};
+carve(14,19,21,24);carve(12,11,23,17);carve(17,17,18,19);
+carve(2,12,9,17);carve(9,14,12,15);
+carve(26,12,33,17);carve(23,14,26,15);
+carve(2,2,9,8);carve(5,8,6,12);
+carve(26,2,33,8);carve(29,8,30,12);
+carve(13,1,22,7);carve(17,7,18,11);
+carve(24,19,29,23);carve(21,21,24,21);
+carve(1,19,11,24);carve(11,21,14,21);
+const GATE=[[17,9],[18,9]];
+const NPC=[
+{id:'guide',x:17.5,y:21.5,e:'🧝‍♀️',n:'Mira the Guide'},
+{id:'golem',x:5.5,y:14.5,e:'🗿',n:'The Syntax Golem'},
+{id:'sage',x:29.5,y:14.5,e:'🧙',n:'Sage of Debate'},
+{id:'knight',x:5.5,y:4.5,e:'🛡️',n:'Paragraph Knight'},
+{id:'goblin',x:29.5,y:4.5,e:'👺',n:'Goblin Editor'},
+{id:'owl',x:27,y:21,e:'🦉',n:'Scribe Owl'},
+{id:'dragon',x:17.5,y:3.2,e:'🐉',n:'The Writing Dragon'}];
+const TEAMS=['Merapi','Rinjani','Bromo','Semeru','Kerinci','Tambora','Krakatau','Agung','Lawu','Ijen','Sinabung'];
+const PORT=[];[[2,20],[4,20],[6,20],[8,20],[10,20],[2,23],[4,23],[6,23],[8,23],[10,23],[6,21.6]].forEach((p,i)=>PORT.push({x:p[0]+.5,y:p[1]+.5,team:TEAMS[i],i}));
+const TORCH=[[14,18],[21,18],[12,10],[23,10],[3,11],[8,11],[27,11],[32,11],[3,1],[8,1],[27,1],[32,1],[14,0],[21,0],[25,18],[28,18],[2,18],[10,18]];
+const qDone=id=>!!W.q[id];
+const allDone=()=>QUESTS.every(q=>qDone(q.id));
+const walk=(x,y)=>{const tx=Math.floor(x),ty=Math.floor(y);if(tx<0||ty<0||tx>=MW||ty>=MH)return false;if(grid[ty][tx])return false;if(!allDone()&&GATE.some(g=>g[0]===tx&&g[1]===ty))return false;return true};
+/* ================= ENGINE ================= */
+const cv=$('#g'),cx=cv.getContext('2d');let VW,VH,DPR;
+const dark=document.createElement('canvas'),dx=dark.getContext('2d');
+function rs(){DPR=window.devicePixelRatio||1;VW=innerWidth;VH=innerHeight;cv.width=VW*DPR;cv.height=VH*DPR;dark.width=VW;dark.height=VH;cx.setTransform(DPR,0,0,DPR,0,0)}
+addEventListener('resize',rs);rs();
+const P={x:17.5,y:23,dir:1,path:null,step:0};const sp=ld('w1pos',null);if(sp){P.x=sp.x;P.y=sp.y}
+const keys={};addEventListener('keydown',e=>{if(busy())return;keys[e.key.toLowerCase()]=1;if(e.key==='e'||e.key==='E'||e.key==='Enter')interact();if(e.key==='j')journal()});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=0);
+let joy={x:0,y:0,on:false};
+const isTouch='ontouchstart' in window;if(isTouch){$('#joy').style.display='block';$('#hint').textContent='Joystick to move · tap the floor · Talk button'}
+const J=$('#joy');J.addEventListener('touchstart',jm,{passive:false});J.addEventListener('touchmove',jm,{passive:false});J.addEventListener('touchend',()=>{joy={x:0,y:0,on:false};J.firstChild.style.left='40px';J.firstChild.style.top='40px'});
+function jm(e){e.preventDefault();const r=J.getBoundingClientRect(),t=e.touches[0];let x=t.clientX-r.left-60,y=t.clientY-r.top-60;const d=Math.hypot(x,y),m=50;if(d>m){x=x/d*m;y=y/d*m}joy={x:x/m,y:y/m,on:true};P.path=null;J.firstChild.style.left=(40+x)+'px';J.firstChild.style.top=(40+y)+'px'}
+let cam={x:0,y:0};
+cv.addEventListener('pointerdown',e=>{if(busy())return;const wx=(e.clientX+cam.x)/T,wy=(e.clientY+cam.y)/T;const n=nearAt(wx,wy);if(n&&Math.hypot(n.x-P.x,n.y-P.y)<1.6){interact();return}const path=bfs(Math.floor(P.x),Math.floor(P.y),Math.floor(wx),Math.floor(wy));if(path){P.path=path;P.step=0}});
+function bfs(sx,sy,tx,ty){if(!walk(tx+.5,ty+.5))return null;const k=(x,y)=>y*MW+x,prev=new Map([[k(sx,sy),-1]]),q=[[sx,sy]];while(q.length){const [x,y]=q.shift();if(x===tx&&y===ty){const out=[];let c=k(x,y);while(c!==-1){out.unshift([c%MW+.5,Math.floor(c/MW)+.5]);c=prev.get(c)}return out}for(const [ddx,ddy] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+ddx,ny=y+ddy;if(walk(nx+.5,ny+.5)&&!prev.has(k(nx,ny))){prev.set(k(nx,ny),k(x,y));q.push([nx,ny])}}}return null}
+const busy=()=>$('#modal').style.display==='block'||$('#dlg').style.display==='block';
+function things(){return NPC.map(n=>({...n,kind:'npc'})).concat(PORT.map(p=>({...p,kind:'portal',n:'Portal · Team '+p.team})))}
+function nearAt(x,y){let b=null,bd=1.2;for(const t of things()){const d=Math.hypot(t.x-x,t.y-y);if(d<bd){bd=d;b=t}}return b}
+function nearest(){let b=null,bd=1.6;for(const t of things()){const d=Math.hypot(t.x-P.x,t.y-P.y);if(d<bd){bd=d;b=t}}return b}
+let last=performance.now(),tt=0,lastSave=0;
+function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;tt+=dt;
+ if(!busy()){let vx=0,vy=0;if(keys['arrowleft']||keys['a'])vx--;if(keys['arrowright']||keys['d'])vx++;if(keys['arrowup']||keys['w'])vy--;if(keys['arrowdown']||keys['s'])vy++;
+  if(joy.on){vx=joy.x;vy=joy.y}
+  if(vx||vy){P.path=null}else if(P.path){const t=P.path[P.step];if(t){const ddx=t[0]-P.x,ddy=t[1]-P.y,d=Math.hypot(ddx,ddy);if(d<.08){P.step++}else{vx=ddx/d;vy=ddy/d}}else P.path=null}
+  const m=Math.hypot(vx,vy);if(m>1){vx/=m;vy/=m}const spd=4.2*dt,r=.28;
+  if(vx){const nx=P.x+vx*spd;if(walk(nx+Math.sign(vx)*r,P.y-r)&&walk(nx+Math.sign(vx)*r,P.y+r))P.x=nx;P.dir=vx<0?-1:1}
+  if(vy){const ny=P.y+vy*spd;if(walk(P.x-r,ny+Math.sign(vy)*r)&&walk(P.x+r,ny+Math.sign(vy)*r))P.y=ny}
+  if(now-lastSave>2000){sv('w1pos',{x:P.x,y:P.y});lastSave=now}}
+ const n=nearest();$('#talk').style.display=(n&&!busy())?'block':'none';if(n)$('#talk').textContent=(n.kind==='portal'?'🌀 Enter':'💬 Talk');
+ draw(n);requestAnimationFrame(loop)}
+function draw(near){cam.x=Math.max(0,Math.min(MW*T-VW,P.x*T-VW/2));cam.y=Math.max(0,Math.min(MH*T-VH,P.y*T-VH/2));if(MW*T<VW)cam.x=(MW*T-VW)/2;if(MH*T<VH)cam.y=(MH*T-VH)/2;
+ cx.fillStyle='#07060c';cx.fillRect(0,0,VW,VH);
+ const x0=Math.max(0,Math.floor(cam.x/T)),y0=Math.max(0,Math.floor(cam.y/T)),x1=Math.min(MW-1,Math.ceil((cam.x+VW)/T)),y1=Math.min(MH-1,Math.ceil((cam.y+VH)/T));
+ for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const sx=x*T-cam.x,sy=y*T-cam.y;
+  if(!grid[y][x]){cx.fillStyle=((x*7+y*13)%5===0)?'#2a2640':((x+y)%2?'#25213a':'#221e36');cx.fillRect(sx,sy,T,T);cx.strokeStyle='rgba(0,0,0,.25)';cx.strokeRect(sx+.5,sy+.5,T-1,T-1)}
+  else{const below=y+1<MH&&!grid[y+1][x];cx.fillStyle=below?'#3b3458':'#15121f';cx.fillRect(sx,sy,T,T);if(below){cx.fillStyle='#4a426e';cx.fillRect(sx,sy+T-8,T,8);cx.fillStyle='rgba(0,0,0,.3)';for(let i=0;i<3;i++)cx.fillRect(sx+(i*17+y*5)%T,sy+8+i*10,12,3)}}}
+ if(!allDone())GATE.forEach(g=>{const sx=g[0]*T-cam.x,sy=g[1]*T-cam.y;cx.fillStyle='#5b3a1a';cx.fillRect(sx,sy,T,T);cx.fillStyle='#ffc857';for(let i=1;i<4;i++)cx.fillRect(sx+i*T/4-2,sy,4,T);cx.font='20px serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillText('🔒',sx+T/2,sy+T/2)});
+ TORCH.forEach(t=>{const sx=t[0]*T-cam.x+T/2,sy=t[1]*T-cam.y+T-14;const f=6+Math.sin(tt*12+t[0])*2;cx.fillStyle='#ff9b2f';cx.beginPath();cx.arc(sx,sy,f,0,7);cx.fill();cx.fillStyle='#ffe08a';cx.beginPath();cx.arc(sx,sy+1,f*.45,0,7);cx.fill()});
+ PORT.forEach(p=>{const sx=p.x*T-cam.x,sy=p.y*T-cam.y;const hue=(p.i*33+tt*40)%360;for(let r=18;r>3;r-=5){cx.strokeStyle=`hsla(${(hue+r*8)%360},90%,65%,.9)`;cx.lineWidth=3;cx.beginPath();cx.ellipse(sx,sy,r,r*.75,tt*2+r,0,5.5);cx.stroke()}cx.fillStyle='#e9e3ff';cx.font='bold 10px system-ui';cx.textAlign='center';cx.fillText(p.team,sx,sy+26)});
+ cx.textAlign='center';cx.textBaseline='middle';
+ NPC.forEach(n=>{if(n.id==='dragon'&&!allDone()&&false)return;const sx=n.x*T-cam.x,sy=n.y*T-cam.y+Math.sin(tt*2+n.x)*2;const qd=QUESTS.find(q=>q.npc===n.id);
+  cx.strokeStyle=(qd&&qDone(qd.id))?'rgba(62,207,142,.8)':'rgba(255,200,87,.85)';cx.lineWidth=2.5;cx.beginPath();cx.ellipse(sx,sy+16,16+Math.sin(tt*4)*2,6,0,0,7);cx.stroke();
+  cx.font=(n.id==='dragon'?'52px':'32px')+' serif';cx.fillText(n.e,sx,sy);
+  const mark=qd?(qDone(qd.id)?'✓':'!'):(n.id==='dragon'?(allDone()?'!':''):'');if(mark){cx.font='bold 16px system-ui';cx.fillStyle=mark==='✓'?'#3ecf8e':'#ffc857';cx.fillText(mark,sx,sy-(n.id==='dragon'?38:26))}cx.fillStyle='#fff'});
+ const px=P.x*T-cam.x,py=P.y*T-cam.y;cx.fillStyle='rgba(0,0,0,.35)';cx.beginPath();cx.ellipse(px,py+14,12,5,0,0,7);cx.fill();cx.save();cx.translate(px,py);cx.scale(P.dir,1);cx.font='30px serif';cx.fillText('🧑‍🎓',0,0);cx.restore();
+ cx.fillStyle='#fff';cx.font='bold 11px system-ui';cx.fillText(S.name?S.name.split(' ')[0]:'You',px,py-24);
+ dx.globalCompositeOperation='source-over';dx.clearRect(0,0,VW,VH);dx.fillStyle='rgba(4,3,10,.68)';dx.fillRect(0,0,VW,VH);dx.globalCompositeOperation='destination-out';
+ const hole=(x,y,r)=>{const g=dx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'rgba(0,0,0,1)');g.addColorStop(.6,'rgba(0,0,0,.7)');g.addColorStop(1,'rgba(0,0,0,0)');dx.fillStyle=g;dx.beginPath();dx.arc(x,y,r,0,7);dx.fill()};
+ hole(px,py,T*4.2);TORCH.forEach(t=>hole(t[0]*T-cam.x+T/2,t[1]*T-cam.y+T,T*2.6+Math.sin(tt*9+t[1])*4));PORT.forEach(p=>hole(p.x*T-cam.x,p.y*T-cam.y,T*1.4));NPC.forEach(n=>hole(n.x*T-cam.x,n.y*T-cam.y,T*1.6));
+ cx.drawImage(dark,0,0,VW,VH);
+ if(near){const sx=near.x*T-cam.x,sy=near.y*T-cam.y;cx.fillStyle='rgba(23,20,42,.9)';cx.strokeStyle='#9b7bff';const w=Math.max(90,near.n.length*7+20);cx.beginPath();cx.roundRect?cx.roundRect(sx-w/2,sy-62,w,24,8):cx.rect(sx-w/2,sy-62,w,24);cx.fill();cx.stroke();cx.fillStyle='#fff';cx.font='bold 12px system-ui';cx.fillText(near.n,sx,sy-50)}}
+
+/* ================= DIALOGUE ================= */
+function say(who,lines,btns){let i=0;$('#dlg').style.display='block';$('#dwho').textContent=who;
+ const show=()=>{SFX.talk();$('#dtxt').innerHTML=lines[i];const last=i===lines.length-1;$('#dbtn').innerHTML='';if(!last){const b=document.createElement('button');b.className='pri';b.textContent='Next ▸';b.onclick=()=>{i++;show()};$('#dbtn').appendChild(b)}else{(btns||[['OK',closeDlg]]).forEach(([t,f,pri])=>{const b=document.createElement('button');if(pri)b.className='pri';b.textContent=t;b.onclick=f;$('#dbtn').appendChild(b)})}};show()}
+const closeDlg=()=>{$('#dlg').style.display='none'};
+function interact(){if(busy())return;const n=nearest();if(!n)return;
+ if(n.kind==='portal'){SFX.portal();if(window.CE2_API){say('🌀 Portal · Team '+n.team,['This portal leads to Team '+n.team+"'s chat dimension (max 6 travelers).",'Only enter YOUR team\'s portal!'],[['Not now',closeDlg],['Enter 🌀',()=>{location.href='../rooms/index.html?team='+n.team},1]])}else say('🌀 Portal · Team '+n.team,['This portal leads to Team '+n.team+"'s chat dimension.",'The portals are still sealed. Your lecturer will open them in class.']);return}
+ if(n.id==='guide'){if(!S.name){closeDlg();nameForm();return}
+  say(n.n,['Welcome to the <b>Writing Dungeon</b>, '+esc(S.name.split(' ')[0])+'!','Five masters guard the chambers. Each teaches one writing skill: learn ▸ check ▸ practice.','Clear all five chambers and the gate to the north opens. The <b>Writing Dragon</b> waits there with a real TOEFL Writing test (12 tasks, 23 minutes).','The portals in the west hall lead to your team rooms. Press 📜 Journal anytime to see your progress. Good luck!'],[['Let\'s go!',closeDlg,1]]);return}
+ if(n.id==='dragon'){if(!allDone()){say(n.n,['ROAR! Come back when all five chambers are cleared.']);return}
+  say(n.n,['So… you have defeated my five guardians.','My challenge is the REAL TOEFL Writing section: 10 Build a Sentence items, 1 Email, 1 Academic Discussion. 23 minutes. No pasting, no help.','Are you ready?'],[['Not yet',closeDlg],['Fight! ⚔️',()=>{closeDlg();boss()},1]]);return}
+ const q=QUESTS.find(x=>x.npc===n.id);const intro={golem:['I am the Syntax Golem. Words fall apart in my chamber…','Your task: put the pieces of each sentence back in the right ORDER. This is TOEFL "Build a Sentence".'],sage:['Welcome, young scholar. In my hall, people argue politely.','You will learn to join an online class discussion: give an opinion, respond to classmates, and support it with an example. This is TOEFL "Academic Discussion".'],knight:['Halt! A true writer builds a strong paragraph like a castle wall.','Topic sentence, two reasons, an example, and a conclusion. Show me you can build it!'],goblin:["Hehehe… I break people's sentences. Can you fix them?","Twelve common mistakes Indonesian students make. Find the correct version!"],owl:['Hoo! You already learned emails last semester, I hear.','Then this is a SPEEDRUN: one email in 7 minutes, covering all three points. The Dragon will test this too!']}[n.id];
+ say(n.n,intro.concat(qDone(q.id)?['You cleared this chamber already ('+'★'.repeat(W.q[q.id])+'). Want to train again?']:[]),[['Later',closeDlg],[qDone(q.id)?'Train again':'Start quest',()=>{closeDlg();startQuest(q.id)},1]])}
+function nameForm(){openM(`<div class="card"><h2>Your full name</h2><p class="mut">Use the same name as in the Vocabulary Drill (it is used for your completion code).</p><input class="nm" id="nm" maxlength="60" value="${esc(S.name)}"><div class="row" style="margin-top:10px"><button class="pri" onclick="if($('#nm').value.trim().length>2){S.name=$('#nm').value.trim();save();closeM();afterName()}">Save</button></div></div>`)}
+/* ================= MODAL / QUEST ENGINE ================= */
+function openM(h){$('#modal').style.display='block';$('#min').innerHTML=h;$('#modal').scrollTop=0}
+function closeM(){$('#modal').style.display='none';clearInterval(window._tm)}
+function head(t,sub){return `<div class="row" style="align-items:center"><b style="flex:1">${t}</b><button style="flex:none" onclick="closeM()">✕ Leave</button></div>${sub?'<div class="mut">'+sub+'</div>':''}`}
+function cards(title,list,done){let i=0;const show=()=>{openM(head(title,'Learn · card '+(i+1)+' of '+list.length)+`<div class="bar"><i style="width:${(i+1)/list.length*100}%"></i></div><div class="card">${list[i]}</div><div class="row"><button ${i?'':'disabled'} id="cb">← Back</button><button class="pri" id="cn">${i===list.length-1?'Start check ▸':'Next ▸'}</button></div>`);$('#cb').onclick=()=>{i--;show()};$('#cn').onclick=()=>{if(i===list.length-1)done();else{i++;show()}}};show()}
+function mcq(title,items,done,opt={}){let i=0,score=0,combo=0;const list=opt.noShuffle?items:shuf(items);
+ const show=()=>{const it=list[i];const ord=shuf(it.o.map((t,k)=>({t,k})));
+  openM(head(title,(opt.label||'Check')+' · '+(i+1)+' / '+list.length+(combo>=3?' · 🔥 ×'+combo:''))+`<div class="bar"><i style="width:${i/list.length*100}%"></i></div><div class="card"><b>${esc(it.q)}</b><div class="opts">${ord.map((o,x)=>`<button data-k="${o.k}"><b style="color:var(--gold)">${'ABCD'[x]}.</b> ${esc(o.t)}</button>`).join('')}</div><div id="fb" style="margin-top:10px"></div></div><div id="nx"></div>`);
+  document.querySelectorAll('.opts button').forEach(b=>b.onclick=()=>{if(b.parentNode.dataset.done)return;b.parentNode.dataset.done=1;const ok=+b.dataset.k===it.a;document.querySelectorAll('.opts button').forEach(x=>{if(+x.dataset.k===it.a)x.classList.add('right')});
+   if(ok){score++;combo++;SFX.ok();addXP(5);floatXP(b,'+5 XP')}else{combo=0;SFX.bad();b.classList.add('wrong')}
+   $('#fb').innerHTML=(ok?'<span class="ok">✔ Correct!</span> ':'<span class="no">✘ The answer is <b>'+'ABCD'[ord.findIndex(o=>o.k===it.a)]+'. '+esc(it.o[it.a])+'</b>.</span><br>')+(it.e?'💡 '+esc(it.e):'');
+   $('#nx').innerHTML='<button class="pri" style="width:100%">'+(i===list.length-1?'Finish ▸':'Next ▸')+'</button>';$('#nx button').onclick=()=>{i++;if(i<list.length)show();else done(score,list.length)}})};show()}
+function orderTask(title,sents,done){const corr=sents.slice();let pool=shuf(sents.map((t,k)=>({t,k}))),picked=[];
+ const show=()=>{openM(head(title,'Check · put the sentences in the best order')+`<div class="card"><div class="mut">Tap sentences in order (1 → 5). Tap a placed one to remove it.</div><div class="slots" id="sl" style="flex-direction:column;align-items:stretch">${picked.map((p,j)=>`<div class="chunk" data-j="${j}">${j+1}. ${esc(p.t)}</div>`).join('')}</div><div class="chunks" style="flex-direction:column">${pool.map((p,j)=>`<div class="chunk" data-p="${j}" style="background:#221d3d">${esc(p.t)}</div>`).join('')}</div><div id="fb" style="margin-top:10px"></div></div><button class="pri" style="width:100%" id="ck" ${pool.length?'disabled':''}>Check order</button>`);
+  document.querySelectorAll('[data-p]').forEach(e=>e.onclick=()=>{picked.push(pool.splice(+e.dataset.p,1)[0]);show()});document.querySelectorAll('[data-j]').forEach(e=>e.onclick=()=>{pool.push(picked.splice(+e.dataset.j,1)[0]);show()});
+  $('#ck').onclick=()=>{const ok=picked.every((p,j)=>p.k===j);ok?SFX.ok():SFX.bad();$('#fb').innerHTML=ok?'<span class="ok">✔ Perfect structure!</span>':'<span class="no">✘ Correct order:</span><ol>'+corr.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ol><div class="tip">Topic sentence ▸ Reason 1 ▸ Reason 2 ▸ Example ▸ Conclusion. Linkers (First, Second, For example, Therefore) are your clues.</div>';if(ok)addXP(15,2);$('#ck').textContent='Continue ▸';$('#ck').onclick=()=>done(ok?1:0)}};show()}
+function basTask(title,items,done,opt={}){let i=0,score=0;const res=[];const T0=Date.now();
+ const show=()=>{const it=items[i];let pool=shuf(it[1].map((t,k)=>({t,k}))),picked=[];
+  const render=()=>{const tl=opt.timer?Math.max(0,opt.timer-Math.floor((Date.now()-T0)/1000)):null;
+   openM((opt.mock?'<div class="row" style="align-items:center"><b style="flex:1">🐉 Writing Test · Part 1</b><span class="timer" id="tm"></span></div>':head(title,'Practice · '+(i+1)+' / '+items.length))+`<div class="bar"><i style="width:${i/items.length*100}%"></i></div><div class="card rel"><div class="wm" style="background-image:url(${wmURL()})"></div><div class="mut">Make an appropriate sentence. (${i+1} of ${items.length})</div><div class="ctx">💬 ${esc(it[0])}</div><div class="slots">${picked.length?picked.map((p,j)=>`<span class="chunk" data-j="${j}">${esc(p.t)}</span>`).join(''):'<span class="mut">Tap the word groups below…</span>'}</div><div class="chunks">${pool.map((p,j)=>`<span class="chunk" data-p="${j}">${esc(p.t)}</span>`).join('')}</div><div id="fb" style="margin-top:10px"></div></div><button class="pri" style="width:100%" id="ck" ${pool.length?'disabled':''}>${opt.mock?'Next ▸':'Check'}</button>`);
+   document.querySelectorAll('[data-p]').forEach(e=>e.onclick=()=>{picked.push(pool.splice(+e.dataset.p,1)[0]);render()});document.querySelectorAll('[data-j]').forEach(e=>e.onclick=()=>{pool.push(picked.splice(+e.dataset.j,1)[0]);render()});
+   $('#ck').onclick=()=>{const ok=picked.every((p,j)=>p.t===it[1][j]);if(ok)score++;res.push({ok,ans:picked.map(p=>p.t).join(' '),it});
+    if(opt.mock){i++;i<items.length?show():done(score,res);return}
+    ok?SFX.ok():SFX.bad();if(ok){addXP(8,1);floatXP($('#ck'),'+8 XP')}
+    $('#fb').innerHTML=(ok?'<span class="ok">✔ Correct!</span>':'<span class="no">✘ Correct answer:</span> <b>'+esc(it[1].join(' '))+'</b>')+'<div class="tip">💡 '+esc(it[2])+'</div>';
+    $('#ck').textContent=i===items.length-1?'Finish ▸':'Next ▸';$('#ck').onclick=()=>{i++;i<items.length?show():done(score,res)}}};
+  render()};
+ if(opt.timer){clearInterval(window._tm);window._tm=setInterval(()=>{const l=Math.max(0,opt.timer-Math.floor((Date.now()-T0)/1000));const e=$('#tm');if(e)e.textContent='⏱ '+Math.floor(l/60)+':'+String(l%60).padStart(2,'0');if(l<=0){clearInterval(window._tm);while(res.length<items.length)res.push({ok:false,ans:'(no answer)',it:items[res.length]});done(score,res)}},500)}
+ show()}
+function wmURL(){const c=document.createElement('canvas');c.width=240;c.height=120;const x=c.getContext('2d');x.translate(120,60);x.rotate(-.35);x.fillStyle='#fff';x.font='600 14px system-ui';x.textAlign='center';x.fillText((S.name||'student')+' · '+today(),0,0);return c.toDataURL()}
+/* writing task */
+const wc=t=>(t.trim().match(/[A-Za-z’'-]+/g)||[]).length;
+const has=(t,re)=>re.test(t);
+const CK={
+ ad:(t,names)=>[[wc(t)>=100,'At least 100 words ('+wc(t)+')'],[has(t,/\b(i think|i believe|in my (view|opinion)|from my perspective|personally)\b/i),'Clear opinion phrase (I believe / In my view…)'],[names.some(n=>t.toLowerCase().includes(n)),'Mentions a classmate by name'],[has(t,/\b(because|since|this is why|the reason)\b/i),'Gives a reason (because / since…)'],[has(t,/\b(for example|for instance|such as|in my experience|when i)\b/i),'Gives an example'],[has(t,/\b(however|although|on the other hand|while|therefore|overall|in addition|moreover)\b/i),'Uses a linking word']],
+ para:t=>[[wc(t)>=120&&wc(t)<=170,'120–160 words ('+wc(t)+')'],[has(t,/\b(i think|i believe|in my opinion|i agree|i disagree)\b/i),'Topic sentence with opinion'],[has(t,/\b(first|firstly|one reason)\b/i),'Reason 1 marker (First…)'],[has(t,/\b(second|secondly|another reason|also)\b/i),'Reason 2 marker (Second…)'],[has(t,/\b(for example|for instance)\b/i),'Example marker'],[has(t,/\b(in conclusion|to sum up|therefore|overall)\b/i),'Concluding sentence']],
+ email:(t,pts)=>[[has(t,/^\s*(dear|hello|hi)\b/i),'Greeting (Dear …,)'],[has(t,/\b(i am writing|i'm writing|i would like to)\b/i),'States the purpose early'],[wc(t)>=80,'At least 80 words ('+wc(t)+')'],[has(t,/\b(regards|sincerely|best wishes|thank you)\b/i),'Polite closing'],...pts.map(p=>[null,'Covers: '+p])]};
+function writeTask(cfg){const T0=Date.now();let txt=cfg.prev||'';
+ openM((cfg.mock?`<div class="row" style="align-items:center"><b style="flex:1">🐉 Writing Test · ${cfg.part}</b><span class="timer" id="tm"></span></div>`:head(cfg.title,cfg.sub))+`<div class="card rel"><div class="wm" style="background-image:url(${wmURL()})"></div>${cfg.promptHTML}</div><textarea id="ta" placeholder="Type your answer here… (pasting is disabled)" spellcheck="false" autocorrect="off" autocomplete="off">${esc(txt)}</textarea><div class="mut" id="wcnt"></div>${cfg.mock?'':'<div class="card" id="cks"></div>'}<button class="pri" style="width:100%" id="sub">Submit</button>`);
+ const ta=$('#ta');const upd=()=>{txt=ta.value;$('#wcnt').textContent=wc(txt)+' words';if(!cfg.mock){const c=cfg.checks(txt);$('#cks').innerHTML='<b>Live checklist</b>'+c.map(([ok,l])=>`<div class="ck ${ok?'on':''}">${ok===null?'☐':ok?'✅':'⬜'} ${l}</div>`).join('')}};ta.oninput=upd;upd();
+ if(cfg.time){clearInterval(window._tm);window._tm=setInterval(()=>{const l=Math.max(0,cfg.time-Math.floor((Date.now()-T0)/1000));const e=$('#tm');if(e)e.textContent='⏱ '+Math.floor(l/60)+':'+String(l%60).padStart(2,'0');if(l<=0){clearInterval(window._tm);toast('⏱ Time is up!');cfg.done(ta.value)}},500)}
+ $('#sub').onclick=()=>{if(wc(ta.value)<5){toast('✍️ Write your answer first');return}clearInterval(window._tm);cfg.done(ta.value)}}
+function adPrompt(a){return `<div class="mut">Your professor is teaching a class. Write a post responding to the professor's question. In your response, express and support your opinion and make a contribution to the discussion. An effective response contains at least 100 words.</div><div class="post"><b>👩‍🏫 Professor:</b> ${esc(a.prof)}</div>${a.posts.map(p=>`<div class="post"><b>${p[0]}:</b> ${esc(p[1])}</div>`).join('')}`}
+function emailPrompt(e){return `<div class="mut">Write an email. An effective response is clear, uses appropriate language, and covers all the points. (About 7 minutes)</div><div class="post">${esc(e.task)}</div>`}
+function review(cfg){let tab=Object.keys(cfg.models)[Object.keys(cfg.models).length-1];let rate=null;
+ const show=()=>{const keysM=Object.keys(cfg.models);const m=cfg.models[tab];
+  openM(head(cfg.title,'Compare & score yourself')+`<div class="card"><h3>Your answer (${wc(cfg.text)} words)</h3><div class="post" style="white-space:pre-wrap">${esc(cfg.text)||'<span class="mut">(empty)</span>'}</div>${cfg.checks?'<b>Auto-check</b>'+cfg.checks(cfg.text).map(([ok,l])=>`<div class="ck ${ok?'on':''}">${ok===null?'☐':ok?'✅':'⬜'} ${l}</div>`).join(''):''}</div>
+  <div class="card"><h3>Model answers</h3>${keysM.length>1?'<div class="tabs">'+keysM.map(k=>`<button class="${k===tab?'on':''}" data-t="${k}">${{weak:'😕 Weak',ok:'🙂 OK',strong:'🤩 Strong'}[k]}</button>`).join('')+'</div>':''}<div class="post" style="white-space:pre-wrap">${esc(m[0])}</div><div class="tip">${esc(m[1])}</div></div>
+  <div class="card"><h3>Score yourself honestly (0–5)</h3><div class="rub">${[0,1,2,3,4,5].map(k=>`<button data-r="${k}" class="${rate===k?'on':''}">${k}</button>`).join('')}</div><div class="mut" style="margin-top:8px">${RUB.map(r=>'• '+r).join('<br>')}</div></div>
+  <div class="row">${cfg.revise?`<button id="rev" ${rate===null?'disabled':''}>✏️ Revise (+20 XP bonus)</button>`:''}<button class="pri" id="fin" ${rate===null?'disabled':''}>Finish ▸</button></div>`);
+  document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{tab=b.dataset.t;show()});document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{rate=+b.dataset.r;show()});
+  $('#fin').onclick=()=>cfg.done(rate,false);if(cfg.revise)$('#rev').onclick=()=>cfg.revise(rate)};show()}
+function result(q,stars,extra){if(window.ce2Streak){const r=ce2Streak(S);save();if(r.used)toast('🧊 Streak freeze used ×'+r.used)}setTimeout(()=>window.ce2Sync&&ce2Sync(true),300);const xp=q.xp+stars*10,coins=stars*3;const first=!W.q[q.id];W.q[q.id]=Math.max(W.q[q.id]||0,stars);saveW();addXP(first?xp:Math.round(xp/3),first?coins:1);SFX.win();
+ if(allDone()&&first)setTimeout(()=>toast('🔓 The Dragon gate is open!'),900);
+ openM(`<div class="card" style="text-align:center"><h2>${q.title}</h2><div class="stars">${[1,2,3].map(k=>`<span class="${k<=stars?'on':''}">★</span>`).join('')}</div>${extra||''}<p>+${first?xp:Math.round(xp/3)} XP · +${first?coins:1} 🪙</p></div><button class="pri" style="width:100%" onclick="closeM()">Back to the dungeon ▸</button>`)}
+const st=(s,t)=>s/t>=.9?3:s/t>=.6?2:1;
+/* ================= QUESTS ================= */
+function startQuest(id){const q=QUESTS.find(x=>x.id===id);
+ if(id==='q1')cards(q.title,[
+ `<h2>🧩 What is "Build a Sentence"?</h2><p>You see a short message from a person. Below it are <b>word groups in the wrong order</b>. Put them in order to make a correct reply. There are 10 items in about 6–7 minutes.</p><div class="ex">💬 Do you know when the library closes?<br>▸ <i>I'm not sure / what time / it / closes</i></div><div class="tip">🇮🇩 Tips: cari dulu SUBJEK + KATA KERJA utama, lalu tempelkan sisanya.</div>`,
+ `<h2>Rule 1 · Basic order</h2><p><b>Subject + Verb + Object + Place + Time</b></p><div class="ex">I <u>met</u> my advisor <i>in the library</i> <i>yesterday</i>.</div><p>Place usually comes <b>before</b> time.</p>`,
+ `<h2>Rule 2 · Indirect questions</h2><p>Inside another sentence, a question uses <b>normal order</b> (no do/does/did).</p><div class="ex"><span class="no">✘</span> Do you know where <b>is the lab</b>?<br><span class="ok">✔</span> Do you know where <b>the lab is</b>?</div><div class="ex">She asked why <b>I needed</b> the room. (not "why did I need")</div>`,
+ `<h2>Rule 3 · Little words in the middle</h2><p>Adverbs like <b>always, still, never, already</b> go <b>after be/auxiliaries</b> but <b>before</b> the main verb.</p><div class="ex">We <b>still</b> need to add the conclusion.<br>I have <b>always</b> been interested in art.</div><p>Chunks that describe a noun stay right after it: <i>the bus <u>I was waiting for</u></i>.</p>`,
+ `<h2>Strategy</h2><ol><li>Read the message: what is the reply about?</li><li>Find the subject + main verb.</li><li>Attach objects, then place, then time.</li><li>Read the whole sentence in your head. Does it sound natural?</li></ol>`],
+ ()=>mcq(q.title,CHECK1,()=>basTask(q.title,shuf(BAS_P),(s)=>result(q,st(s,10),`<div class="big">${s}/10</div>`))));
+ if(id==='q2')cards(q.title,[
+ `<h2>💬 The Academic Discussion task</h2><p>A professor asks a question on an online class board. Two classmates have already posted. You write <b>your own post: at least 100 words in 10 minutes</b>.</p><p>Graders look for: a <b>clear opinion</b>, <b>reasons + an example</b>, a <b>new contribution</b> (not just repeating classmates), and correct, varied English.</p>`,
+ `<h2>The 4-step template</h2><div class="ex">1️⃣ <b>Connect + Opinion</b>: Although Andi makes a good point about…, I believe…<br>2️⃣ <b>Reason</b>: This is because…<br>3️⃣ <b>Example</b>: For example, in my high school…<br>4️⃣ <b>Close</b>: Therefore, I think…</div><div class="tip">🇮🇩 Jangan cuma "I agree with Maya". Tambahkan ide BARU milikmu.</div>`,
+ `<h2>Phrase bank</h2><h3>Opinion</h3><p>In my view, … · I strongly believe that … · From my perspective, …</p><h3>Responding to classmates</h3><p>Maya raises an important point about …, but … · I partly agree with Andi; however, …</p><h3>Example</h3><p>For instance, … · In my experience, … · A good example is …</p><h3>Closing</h3><p>Therefore, … · Overall, … · For these reasons, …</p>`,
+ `<h2>Common mistakes</h2><ul><li>Summarizing the two posts and adding nothing new.</li><li>Writing under 100 words.</li><li>A general "example" (<i>Many people like it</i>) instead of a specific one.</li><li>Starting with long introductions like "This is a very interesting question".</li></ul>`],
+ ()=>mcq(q.title,CHECK2,()=>{const a=AD[0];const go=(prev,bonus)=>writeTask({title:q.title,sub:'Practice · write your post (no time limit, but aim for 10 minutes)',promptHTML:adPrompt(a),prev,checks:t=>CK.ad(t,a.names),done:text=>review({title:q.title,text,models:a.models,checks:t=>CK.ad(t,a.names),revise:r=>go(text,true),done:(r)=>{if(bonus&&!go.b){go.b=1;addXP(20,2);toast('✏️ Revision bonus +20 XP')}const c=CK.ad(text,a.names).filter(x=>x[0]).length;result(q,Math.min(3,Math.max(1,Math.round((c/6*3+r/5*3)/2))),`<p class="mut">Auto-check ${c}/6 · self-score ${r}/5</p>`)}})});go('')}));
+ if(id==='q3')cards(q.title,[
+ `<h2>🏰 The opinion paragraph</h2><p>One paragraph, 120–160 words, like a mini IELTS Task 2 answer. It has five parts:</p><div class="ex">1. <b>Topic sentence</b> (your opinion)<br>2. <b>Reason 1</b> + explanation<br>3. <b>Reason 2</b> + explanation<br>4. <b>Example</b> (specific!)<br>5. <b>Concluding sentence</b></div>`,
+ `<h2>Strong topic sentences</h2><div class="ex"><span class="ok">✔</span> I believe part-time jobs are useful for university students.<br><span class="no">✘</span> Jobs are a thing many people talk about. <span class="mut">(too general)</span><br><span class="no">✘</span> My cousin works at a café. <span class="mut">(this is an example, not a topic)</span></div>`,
+ `<h2>Linkers = signposts</h2><p><b>First, / One reason is that …</b><br><b>Second, / Another reason is …</b><br><b>For example, / For instance, …</b><br><b>In conclusion, / Therefore, …</b></p><div class="tip">🇮🇩 Setiap alasan harus dijelaskan 1–2 kalimat, jangan hanya disebut.</div>`],
+ ()=>orderTask(q.title,ORDER3,(o1)=>mcq(q.title,CHECK3,(s2)=>{const go=(prev,bonus)=>writeTask({title:q.title,sub:'Practice · write your paragraph',promptHTML:`<div class="post">${esc(PARA.task)}</div>`,prev,checks:CK.para,done:text=>review({title:q.title,text,models:{strong:[PARA.model,'Clear topic sentence, two developed reasons, a specific example, concluding sentence, about 130 words.']},checks:CK.para,revise:()=>go(text,true),done:r=>{if(bonus&&!go.b){go.b=1;addXP(20,2);toast('✏️ Revision bonus +20 XP')}const c=CK.para(text).filter(x=>x[0]).length;result(q,Math.min(3,Math.max(1,Math.round((c/6*3+r/5*3)/2))),`<p class="mut">Order task ${o1?'✔':'✘'} · auto-check ${c}/6 · self-score ${r}/5</p>`)}})});go('')})));
+ if(id==='q4')cards(q.title,[
+ `<h2>🔨 Editor's Forge</h2><p>Good writers always save 1 minute to <b>check</b>. Look for these five monsters:</p><ol><li><b>Subject–verb agreement</b> (she <u>doesn't</u>, everyone <u>has</u>)</li><li><b>Tense</b> (last year → past simple)</li><li><b>Countable / uncountable</b> (information, advice, equipment: no -s)</li><li><b>Prepositions</b> (good <u>at</u>, interested <u>in</u>)</li><li><b>Sentence fragments</b> (Because I was tired. ✘)</li></ol>`],
+ ()=>mcq(q.title,FORGE,(s,t)=>result(q,st(s,t),`<div class="big">${s}/${t}</div>`),{label:'Forge'}));
+ if(id==='q5')cards(q.title,[
+ `<h2>✉️ Email speedrun · quick refresher</h2><div class="ex">Dear Dr. Lee,<br><br><b>Purpose</b>: I am writing to …<br><b>Point 1</b> …<br><b>Point 2</b>: Could you please …?<br><b>Point 3</b>: I would also like to ask if …<br><br>Thank you for your understanding.<br>Best regards,<br>Your name</div><div class="tip">In the TOEFL email, you MUST cover all three points. Missing one = lower score.</div>`],
+ ()=>mcq(q.title,CHECK5,()=>{const go=(prev,bonus)=>writeTask({title:q.title,sub:'Speedrun · 7 minutes',time:420,promptHTML:emailPrompt(EMAIL),prev,checks:t=>CK.email(t,EMAIL.points),done:text=>review({title:q.title,text,models:{strong:[EMAIL.model,'Greeting, purpose in the first line, each point in its own short paragraph, polite requests, closing.']},checks:t=>CK.email(t,EMAIL.points),revise:()=>go(text,true),done:r=>{if(bonus&&!go.b){go.b=1;addXP(20,2);toast('✏️ Revision bonus +20 XP')}const c=CK.email(text,EMAIL.points).filter(x=>x[0]).length;result(q,Math.min(3,Math.max(1,Math.round((c/4*3+r/5*3)/2))),`<p class="mut">Auto-check ${c}/4 · self-score ${r}/5</p>`)}})});go('')}))}
+/* ================= BOSS: REAL TOEFL WRITING ================= */
+function boss(){openM(`<div class="card"><h2>🐉 TOEFL Writing · Practice Test</h2><p>Real format and timing:</p><ol><li><b>Build a Sentence</b> – 10 items – 6 minutes</li><li><b>Write an Email</b> – 1 task – 7 minutes</li><li><b>Academic Discussion</b> – 1 task – 10 minutes</li></ol><p class="mut">Total 12 tasks, 23 minutes. No feedback until the end. Pasting is disabled. If you leave, the test restarts.</p></div><button class="pri" style="width:100%" id="go">Start the test ⚔️</button>`);
+ $('#go').onclick=()=>{const R={};basTask('',BAS_M,(s,res)=>{R.bas=s;R.basRes=res;
+  writeTask({mock:1,part:'Part 2 · Email',time:420,promptHTML:emailPrompt(EMAIL_MOCK),done:em=>{R.em=em;
+   writeTask({mock:1,part:'Part 3 · Academic Discussion',time:600,promptHTML:adPrompt(AD_MOCK),done:ad=>{R.ad=ad;bossReview(R)}})}})},{mock:1,timer:360})}}
+function bossReview(R){let step=0;const rate={};
+ const steps=[()=>openM(`<div class="card"><h2>Part 1 · Build a Sentence: ${R.bas}/10</h2>${R.basRes.map((r,i)=>`<div class="ck ${r.ok?'on':''}">${r.ok?'✅':'❌'} ${i+1}. ${esc(r.ans)}${r.ok?'':'<br><span class="mut">▸ '+esc(r.it[1].join(' '))+'</span>'}</div>`).join('')}</div><button class="pri" style="width:100%" id="nx">Next: score your Email ▸</button>`),
+ ()=>review({title:'Part 2 · Email',text:R.em,models:{strong:[EMAIL_MOCK.model,'Covers all three points clearly and politely.']},checks:t=>CK.email(t,EMAIL_MOCK.points),revise:null,done:r=>{rate.em=r;step++;steps[step]()}}),
+ ()=>review({title:'Part 3 · Academic Discussion',text:R.ad,models:{strong:[AD_MOCK.model,'Responds to both classmates, adds a new idea, gives a specific example, 110+ words.']},checks:t=>CK.ad(t,AD_MOCK.names),revise:null,done:r=>{rate.ad=r;finishBoss(R,rate)}})];
+ steps[0]();$('#nx').onclick=()=>{step=1;steps[1]()}}
+function finishBoss(...a){if(window.ce2Streak){ce2Streak(S);save()}const r=finishBoss_(...a);setTimeout(()=>window.ce2Sync&&ce2Sync(true),300);return r}
+function finishBoss_(R,rate){const emA=CK.email(R.em,EMAIL_MOCK.points).filter(x=>x[0]).length,adA=CK.ad(R.ad,AD_MOCK.names).filter(x=>x[0]).length;
+ const em=Math.min(5,(rate.em+emA/4*5)/2),ad=Math.min(5,(rate.ad+adA/6*5)/2);
+ const band=Math.round((1+5*(R.bas/10*.3+em/5*.3+ad/5*.4))*2)/2;const sc=Math.round(band*10);
+ const first=!W.boss;W.boss=Math.max(W.boss||0,sc);saveW();addXP(first?200:60,first?30:5);badge('wdragon','Writing Dragon Slayer');SFX.win();
+ const code=mkCode('W',1,Math.round(W.boss));
+ openM(`<div class="card" style="text-align:center"><div style="font-size:60px">🐉💥</div><h2>Dragon defeated!</h2><div class="big">Band ${band.toFixed(1)} / 6</div><p class="mut">Build a Sentence ${R.bas}/10 · Email ${em.toFixed(1)}/5 · Discussion ${ad.toFixed(1)}/5<br>(estimate from auto-checks + your self-score; the real test is scored 1–6)</p><h3>Completion code</h3><div class="code">${code}</div><div class="mut">${esc(S.name)} · Writing Week 1 · ${today()}<br>Submit this code to your lecturer.</div></div><button class="pri" style="width:100%" onclick="closeM()">Back to the dungeon ▸</button>`)}
+/* ================= JOURNAL ================= */
+const BN={first:'First Steps',s3:'3-Day Streak',s7:'7-Day Streak',s14:'14-Day Streak',s30:'30-Day Streak',perf:'Near-Perfect Set',star9:'9-Star Day',c10:'Combo ×10',c25:'Combo ×25',back:'Comeback',boss:'Boss Slayer',half:'Halfway Hero',fin:'Finisher',wdragon:'Writing Dragon Slayer',lsiren:'Siren Slayer',rsphinx:'Sphinx Solver'};
+function journal(){if(busy()&&$('#modal').style.display==='block')return;closeDlg();
+ openM(`<div class="row" style="align-items:center"><b style="flex:1">📜 Journal</b><button style="flex:none" onclick="closeM()">✕</button></div><div class="card">${QUESTS.map(q=>`<div class="ql"><span>${NPC.find(n=>n.id===q.npc).e} ${q.title}</span><span style="color:var(--gold)">${qDone(q.id)?'★'.repeat(W.q[q.id])+'☆'.repeat(3-W.q[q.id]):'<span class="mut">not cleared</span>'}</span></div>`).join('')}<div class="ql"><span>🐉 Writing Dragon (real test)</span><span>${W.boss?'<b style="color:var(--gold)">Band '+(W.boss/10).toFixed(1)+'</b>':allDone()?'<span class="ok">gate open!</span>':'🔒'}</span></div></div>${W.boss?`<div class="card" style="text-align:center"><div class="mut">Your best completion code</div><div class="code">${mkCode('W',1,W.boss)}</div></div>`:''}<div class="card"><div class="mut">Student</div><b>${esc(S.name||'(talk to Mira to set your name)')}</b><div class="mut" style="margin-top:6px">⭐ ${S.xp} XP · Level ${level()} · 🪙 ${S.coins} · 🔥 streak ${S.streak}</div>${S.badges.length?'<div style="margin-top:6px">'+S.badges.map(b=>'<span class="badge">🏅 '+(BN[b]||b)+'</span>').join('')+'</div>':''}</div>`)}
+hud();requestAnimationFrame(loop);
+function tutorial(after){const mob=isTouch;const T=[
+['🧭','How to move',mob?'Use the <b>joystick</b> (bottom-left) to walk, or simply <b>tap the floor</b> where you want to go.':'Use the <b>arrow keys</b> or <b>W A S D</b> to walk, or <b>click the floor</b> where you want to go.'],
+['💬','Talk to characters','Walk close to a character. A <b>💬 Talk</b> button appears'+(mob?'':' (or press <b>E</b>)')+'.<br><span style="color:#ffc857">!</span> = quest waiting · <span style="color:#3ecf8e">✓</span> = chamber cleared.<br>Start with <b>Mira the Guide</b> 🧝‍♀️ next to you.'],
+['📜','Clear the chambers','There are five chambers. Each guardian teaches one skill:<br><b>Learn</b> (short lesson) ▸ <b>Check</b> (quick quiz) ▸ <b>Practice</b>.<br>Earn ⭐ stars, XP and 🪙 coins. You can train again anytime for a better score.'],
+['🔒','The final boss','When all chambers are cleared, the gate in the north opens. 🐉 the Writing Dragon gives you a REAL TOEFL Writing test (12 tasks · 23 min).<br>You get an estimated band and a <b>completion code</b> → submit it to your lecturer.'],
+['🌀','Team portals','The 11 glowing portals in the west hall are your <b>team chat rooms</b>. Enter <b>only your own team\'s portal</b>, and only when your lecturer tells you in class.'],
+['📊','Your progress','Tap <b>📜 Journal</b> (top) to see stars and codes. Your XP is shared with the Vocabulary Drill. See everything in <b>My Dashboard</b> on the menu.<br><br>Ready? Go talk to Mira! 👇']];
+ let i=0;const show=()=>{const t=T[i];openM(`<div class="card" style="text-align:center;margin-top:8vh"><div class="mut">Tutorial · ${i+1} / ${T.length}</div><div style="font-size:60px;margin:10px 0">${t[0]}</div><h2>${t[1]}</h2><p style="line-height:1.6">${t[2]}</p><div class="bar"><i style="width:${(i+1)/T.length*100}%"></i></div><div class="row" style="margin-top:10px"><button id="tb" ${i?'':'disabled'}>← Back</button><button class="pri" id="tn">${i===T.length-1?'Start exploring ▸':'Next ▸'}</button></div><button id="tsk" style="margin-top:8px;background:none;border:0;color:#a59fc4">Skip tutorial</button></div>`);
+  $('#tb').onclick=()=>{i--;show()};$('#tn').onclick=()=>{if(i===T.length-1){closeM();after&&after()}else{i++;show()}};$('#tsk').onclick=()=>{closeM();after&&after()}};show()}
+function afterName(){const go=()=>{if(!ld('w1seen',0)){sv('w1seen',1);P.x=17.5;P.y=22.6;interact()}};if(!ld('w1tut',0)){sv('w1tut',1);tutorial(go)}else go()}
+setTimeout(()=>{if(!S.name)say('Mira the Guide',['Welcome, traveler! Before we begin, tell me your name.'],[['OK',()=>{closeDlg();nameForm()},1]]);else afterName()},400);
+</script></body></html>

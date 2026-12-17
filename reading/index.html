@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Reading Dungeon – College English 2</title>
+<meta name="claude:search" content="A dungeon-style walkable game for practicing TOEFL reading. Students walk between torch-lit chambers, talk to guardians who teach Complete the Words, reading daily-life texts, academic passage main ideas and details, vocabulary and inference, then face a sphinx boss that runs a full timed 50-question TOEFL Reading practice test.">
+<script src="../config.js"></script>
+<style>
+:root{--bg:#0b0a12;--card:#17142a;--card2:#221d3d;--line:#4a3f7a;--acc:#9b7bff;--acc2:#c9b8ff;--txt:#ece8ff;--mut:#a59fc4;--ok:#3ecf8e;--bad:#ff6b7a;--gold:#ffc857}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
+canvas#g{display:block;width:100vw;height:100vh;touch-action:none}
+.hud{position:fixed;top:8px;left:8px;right:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;z-index:10;pointer-events:none}
+.hud .chip{pointer-events:auto;background:rgba(23,20,42,.85);border:1px solid var(--line);border-radius:999px;padding:5px 10px;font-size:13px;white-space:nowrap}
+.hud a{color:var(--acc2);text-decoration:none}
+.sp{flex:1}
+.btnc{cursor:pointer}
+#joy{position:fixed;left:22px;bottom:22px;width:120px;height:120px;border-radius:50%;background:rgba(155,123,255,.12);border:2px solid rgba(155,123,255,.35);z-index:10;display:none;touch-action:none}
+#joy i{position:absolute;left:40px;top:40px;width:40px;height:40px;border-radius:50%;background:rgba(201,184,255,.6)}
+#talk{position:fixed;right:22px;bottom:30px;z-index:10;display:none;font-size:17px;padding:14px 22px;border-radius:999px;background:var(--acc);color:#fff;border:0;font-weight:700;box-shadow:0 0 18px var(--acc)}
+.hint{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);font-size:12px;color:var(--mut);z-index:9;background:rgba(11,10,18,.7);padding:4px 10px;border-radius:9px;pointer-events:none;text-align:center}
+#dlg{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);width:min(680px,94vw);background:rgba(23,20,42,.97);border:2px solid var(--acc);border-radius:16px;padding:14px 16px;z-index:20;display:none}
+#dlg .who{font-weight:700;color:var(--gold);margin-bottom:4px}
+#dlg .txt{min-height:44px;line-height:1.5}
+#dlg .row{margin-top:10px}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>button{flex:1}
+button{font:inherit;color:var(--txt);background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px 14px;cursor:pointer}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+button:disabled{opacity:.4;cursor:not-allowed}
+#modal{position:fixed;inset:0;background:rgba(8,7,14,.96);z-index:30;display:none;overflow:auto}
+#modal .in{max-width:720px;margin:0 auto;padding:16px 14px 80px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:10px 0;line-height:1.55}
+.card h2{margin:0 0 8px;font-size:19px}.card h3{margin:12px 0 6px;font-size:16px;color:var(--acc2)}
+.mut{color:var(--mut);font-size:13px}
+.ex{background:var(--card2);border-left:3px solid var(--acc);padding:8px 10px;border-radius:8px;margin:6px 0}
+.ok{color:var(--ok)}.no{color:var(--bad)}
+.tip{background:#2a2312;border-left:3px solid var(--gold);padding:8px 10px;border-radius:8px;margin:8px 0;font-size:14px}
+.bar{height:8px;background:var(--card2);border-radius:9px;overflow:hidden;margin:8px 0}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),var(--ok));transition:width .3s}
+.opts{display:grid;gap:8px;margin-top:10px}.opts button{text-align:left}
+.opts button.right{border-color:var(--ok);background:#173d33;animation:pop .45s}.opts button.wrong{border-color:var(--bad);background:#43202a;animation:shake .4s}
+@keyframes pop{40%{transform:scale(1.05)}}@keyframes shake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+.ctx{background:var(--card2);border-radius:12px;padding:10px 12px;margin-bottom:10px}
+.slots{min-height:54px;border:2px dashed var(--line);border-radius:12px;padding:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.chunks{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chunk{background:#2d2552;border:1px solid var(--acc);border-radius:10px;padding:8px 11px;font-size:15px}
+.slots .chunk{background:#3a2f6e}
+textarea{width:100%;min-height:200px;background:#0f0d1c;color:var(--txt);border:1px solid var(--line);border-radius:12px;padding:12px;font:15px/1.6 system-ui;-webkit-user-select:text;user-select:text;resize:vertical}
+input.nm{width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--txt);font:inherit;-webkit-user-select:text;user-select:text}
+.ck{font-size:14px;margin:3px 0}.ck.on{color:var(--ok)}
+.post{background:var(--card2);border-radius:12px;padding:10px 12px;margin:8px 0;font-size:15px}.post b{color:var(--acc2)}
+.tabs{display:flex;gap:6px;margin:8px 0}.tabs button{flex:1;padding:8px}.tabs button.on{background:var(--acc);color:#fff}
+.rub{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}.rub button{padding:10px 0}.rub button.on{background:var(--gold);color:#000}
+.timer{font-weight:700;color:var(--gold)}
+.big{font-size:42px;font-weight:800;text-align:center}
+.stars{font-size:46px;text-align:center;color:#3a3466;letter-spacing:6px}.stars .on{color:var(--gold)}
+.badge{display:inline-block;background:#2a2340;border:1px solid var(--gold);color:var(--gold);border-radius:999px;padding:4px 10px;margin:3px;font-size:13px}
+.code{font-family:ui-monospace,Consolas,monospace;font-size:24px;letter-spacing:2px;text-align:center;background:var(--card2);border:1px dashed var(--acc);border-radius:12px;padding:12px;margin:10px 0}
+.toast{position:fixed;left:50%;top:50px;transform:translateX(-50%);background:var(--card2);border:1px solid var(--gold);color:var(--gold);padding:8px 14px;border-radius:999px;z-index:60;font-weight:700;transition:opacity .4s}
+.fxp{position:fixed;transform:translateX(-50%);color:var(--gold);font-weight:800;font-size:20px;pointer-events:none;z-index:70;animation:up 1s ease-out forwards}@keyframes up{to{transform:translate(-50%,-70px);opacity:0}}
+.ql{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--card2)}
+.wm{position:absolute;inset:0;pointer-events:none;opacity:.06;background-repeat:repeat}
+.rel{position:relative}
+.ctw{line-height:2.3;font-size:16px}.gap{font:inherit;font-size:15px;background:#0f0d1c;color:var(--gold);border:0;border-bottom:2px solid var(--acc);border-radius:4px;padding:0 3px;text-align:left;-webkit-user-select:text;user-select:text}.gap.gok{border-color:var(--ok);color:var(--ok)}.gap.gno{border-color:var(--bad);color:var(--bad)}.card.txt{max-height:46vh;overflow:auto;line-height:1.6}
+</style></head><body>
+<canvas id="g"></canvas>
+<div class="hud"><a class="chip" href="../index.html">← Menu</a><span class="sp"></span><span class="chip" id="hxp"></span><span class="chip" id="hco"></span><a class="chip" href="../me/index.html">📊</a><span class="chip">🔥 <span id="hst"></span></span><span class="chip btnc" onclick="journal()">📜 Journal</span><span class="chip btnc" onclick="closeDlg();tutorial()">❓</span><span class="chip btnc" id="hmu" onclick="toggleMute()"></span></div>
+<div id="joy"><i></i></div><button id="talk" onclick="interact()">💬 Talk</button>
+<div class="hint" id="hint">Move: arrow keys / WASD · tap the floor · joystick on phone · Talk: E</div>
+<div id="dlg"><div class="who" id="dwho"></div><div class="txt" id="dtxt"></div><div class="row" id="dbtn"></div></div>
+<div id="modal"><div class="in" id="min"></div></div>
+<script>
+/* ================= STATE (shared with vocab drill) ================= */
+const LS='ce2vd_',$=s=>document.querySelector(s);
+const ld=(k,d)=>{try{const v=localStorage.getItem(LS+k);return v?JSON.parse(v):d}catch(e){return d}};
+const sv=(k,v)=>{try{localStorage.setItem(LS+k,JSON.stringify(v))}catch(e){}};
+let S=ld('state',{name:'',xp:0,done:{},boss:{},streak:0,last:'',freezes:0,perfect:0,badges:[],best:0});S.coins=S.coins||0;
+const save=()=>sv('state',S);
+let W=ld('r1',{q:{},boss:null});const saveW=()=>sv('r1',W);
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function hash(s){let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)>>>0}return h.toString(36).toUpperCase().padStart(7,'0').slice(-6)}
+const mkCode=(t,d,sc)=>t+d+'-'+sc+'-'+hash(S.name.trim().toLowerCase()+'|'+t+d+'|'+sc+'|ce2-jiu');
+const level=()=>1+Math.floor(S.xp/400);
+function hud(){const hs=$('#hst');if(hs)hs.textContent=S.streak||0;$('#hxp').textContent='⭐ '+S.xp+' XP · Lv '+level();$('#hco').textContent='🪙 '+S.coins;$('#hmu').textContent=muted()?'🔇':'🔊'}
+function addXP(n,c){S.xp+=n;if(c)S.coins+=c;save();hud()}
+function toast(t){const e=document.createElement('div');e.className='toast';e.style.top=(50+document.querySelectorAll('.toast').length*44)+'px';e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.style.opacity=0,1500);setTimeout(()=>e.remove(),2000)}
+function floatXP(el,t){try{const r=el.getBoundingClientRect(),f=document.createElement('div');f.className='fxp';f.textContent=t;f.style.left=(r.left+r.width/2)+'px';f.style.top=r.top+'px';document.body.appendChild(f);setTimeout(()=>f.remove(),1000)}catch(e){}}
+function badge(id,l){if(!S.badges.includes(id)){S.badges.push(id);save();toast('🏅 '+l)}}
+/* sound */
+let AC=null;const muted=()=>ld('mute',0);
+function tone(f,st,du,ty='sine',v=.18){try{if(muted())return;AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=ty;o.frequency.value=f;g.gain.setValueAtTime(v,AC.currentTime+st);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+st+du);o.connect(g);g.connect(AC.destination);o.start(AC.currentTime+st);o.stop(AC.currentTime+st+du+.02)}catch(e){}}
+const SFX={ok:()=>{tone(660,0,.12);tone(990,.09,.18)},bad:()=>{tone(220,0,.18,'square',.08);tone(170,.12,.25,'square',.08)},win:()=>{[523,659,784,1047,784,1047].forEach((f,i)=>tone(f,i*.11,.2,'triangle'))},talk:()=>tone(880,0,.06,'triangle',.08),portal:()=>{[300,450,600,900].forEach((f,i)=>tone(f,i*.07,.2,'sine',.1))}};
+function toggleMute(){sv('mute',muted()?0:1);hud()}
+/* anti copy */
+['contextmenu','copy','cut','dragstart'].forEach(ev=>document.addEventListener(ev,e=>{if(e.target.tagName!=='TEXTAREA'&&e.target.tagName!=='INPUT')e.preventDefault()}));
+document.addEventListener('paste',e=>{if(e.target.tagName==='TEXTAREA'){e.preventDefault();toast('✋ Pasting is off – type your own answer')}});
+document.addEventListener('drop',e=>{if(e.target.tagName==='TEXTAREA')e.preventDefault()});
+
+/* ================= CONTENT (READING) ================= */
+const CTW_P=[
+"Every morning, thousands of students travel to campus by bus, train, or motorcycle. Many of them spend more than an hour on the road each day. This long journey can make students tired before their first class even begins. Some universities now offer online lectures on certain days, so students can study from home. Others are building dormitories close to the campus. Both solutions help students save time and energy for learning.",
+"Coffee is one of the most popular drinks in the world. It was first discovered in Ethiopia, where people noticed that goats became very active after eating coffee berries. Later, coffee spread to Yemen and then to Europe and Asia. Today, Indonesia is one of the largest coffee producers in the world. Coffee from Java, Sumatra, and Sulawesi is famous for its rich and strong flavor."];
+const CTW_M=[
+"Sleep plays an important role in learning. When we sleep, the brain organizes the information we collected during the day and stores it in long-term memory. Students who sleep less than six hours often find it harder to concentrate and remember new words. Scientists therefore recommend that young adults sleep between seven and nine hours every night. A short nap in the afternoon can also improve attention and mood.",
+"Bamboo is one of the fastest-growing plants on Earth. Some species can grow almost one meter in a single day. Because it is strong, light, and cheap, bamboo has been used for building houses, bridges, and furniture for thousands of years. Today, designers are also using bamboo to make bicycles, toothbrushes, and even clothing. Many people see it as an environmentally friendly alternative to plastic and wood."];
+const DL_P=[
+{kind:'Notice',text:"LOST & FOUND\n\nA black umbrella, a blue water bottle, and a student ID card (name: A. Pratama) were found in Room 204 on Monday.\n\nItems can be collected at the Security Office (Ground Floor) from 8 a.m. to 4 p.m.\n\nItems not collected within 30 days will be donated.",
+qs:[{q:"Where can students collect lost items?",o:["At the Security Office","In Room 204","At the student center","At the library desk"],a:0,e:"'Items can be collected at the Security Office.'"},{q:"What happens to items after 30 days?",o:["They are given away","They are thrown away","They are sold","They are sent to Room 204"],a:0,e:"'will be donated' = given away. Synonym!"}]},
+{kind:'Email',text:"From: Ms. Sari\nTo: English 2 – Class B\nSubject: Tomorrow's class\n\nDear class,\n\nTomorrow's lecture will start at 10:30 instead of 9:00 because of a faculty meeting. Please use the extra time to read pages 45–60.\n\nThe quiz is postponed to next Monday.\n\nBest,\nMs. Sari",
+qs:[{q:"Why will the lecture start later?",o:["The lecturer has a meeting","The classroom is being cleaned","Students asked for more time","There is a quiz in the morning"],a:0,e:"'because of a faculty meeting'"},{q:"What does the email say about the quiz?",o:["It will happen at a later date","It is cancelled","It will start at 10:30","It covers pages 45–60 only"],a:0,e:"'postponed' = moved to a later date."}]},
+{kind:'Timetable',text:"CAMPUS SHUTTLE BUS\n\nMain Gate → Library: every 15 minutes, 7:00 – 18:00\nLibrary → Dormitory: every 30 minutes, 7:30 – 21:00\n\nNo service on Sundays and public holidays.",
+qs:[{q:"How often does the bus go from the Main Gate to the Library?",o:["Four times an hour","Twice an hour","Once an hour","Every 30 minutes"],a:0,e:"Every 15 minutes = 4 times per hour."},{q:"When is the shuttle NOT available?",o:["On Sundays","On Saturday mornings","After 18:00 to the dormitory","Before 8:00"],a:0,e:"'No service on Sundays and public holidays.'"}]}];
+const DL_M=[
+{kind:'Email',text:"From: Campus Housing Office\nTo: All residents, Buildings A & B\nSubject: Water outage on Wednesday\n\nDear residents,\n\nPlease be informed that the water supply in Buildings A and B will be turned off on Wednesday from 10 a.m. to 3 p.m. for pipe repairs. Bottled water will be available in the lobby.\n\nResidents who need to shower may use the sports center, which will open early at 6 a.m. that day.\n\nWe apologize for any inconvenience.\nHousing Office",
+qs:[{q:"Why will the water be turned off?",o:["Pipes need to be repaired","The buildings are being cleaned","Water prices have increased","The lobby is being renovated"],a:0},{q:"Where can residents get drinking water on Wednesday?",o:["In the lobby","At the sports center","At the Housing Office","In Building C"],a:0},{q:"What is true about the sports center on Wednesday?",o:["It will open earlier than usual","It will be closed all day","It will offer free bottled water","It will close at 3 p.m."],a:0}]},
+{kind:'Notice',text:"GREEN LEAF CAFÉ\n\nSTUDENT SPECIAL (Mon–Thu, 2–5 p.m.)\nAny drink + one pastry for Rp 25.000\nShow your student card at the counter.\nNot valid on public holidays.\n\n• Free refill on iced tea until 4 p.m.\n• NEW! Oat milk available for all coffee drinks (+Rp 5.000)",
+qs:[{q:"When is the Student Special NOT available?",o:["On Friday afternoon","On Monday at 3 p.m.","On Wednesday at 4 p.m.","On Thursday at 2 p.m."],a:0},{q:"What must students do to get the special price?",o:["Show their student card","Order before 4 p.m.","Buy two pastries","Bring their own cup"],a:0},{q:"What costs extra?",o:["Oat milk","A refill of iced tea","A pastry with a drink","Ordering after 4 p.m."],a:0}]},
+{kind:'Text messages',text:"Rina (09:12): Hey, are we still meeting at the library at 1?\nKevin (09:15): Can we make it 2? My lab ran late yesterday, so I have to finish the report first.\nRina (09:16): Sure. I'll book a room on the 3rd floor. Bring your laptop charger, though – the outlets there are far from the tables.\nKevin (09:17): Got it. See you!",
+qs:[{q:"Why does Kevin want to change the time?",o:["He needs to finish a report","He has a lab class at 1","The library opens at 2","He forgot his laptop"],a:0},{q:"What will Rina probably do next?",o:["Reserve a room","Go to the lab","Buy a new charger","Call the library to cancel"],a:0},{q:"What does Rina suggest about the rooms on the 3rd floor?",o:["It is hard to charge laptops at the tables","They are usually full by 1 p.m.","They are too noisy for studying","They do not have enough tables"],a:0}]},
+{kind:'Job advertisement',text:"PART-TIME LIBRARY ASSISTANT\n\nHours: 10–12 hours per week (flexible)\nDuties: shelving books, helping visitors find materials, checking books in and out\nRequirements: current student (2nd semester or above), basic computer skills, friendly attitude\nPay: Rp 35.000 per hour\n\nTo apply, send your CV and class schedule to the library office by 15 March.",
+qs:[{q:"Who can apply for this job?",o:["Students who have finished at least one semester","Only final-year students","Anyone with library experience","Graduates with computer degrees"],a:0},{q:"What must applicants send?",o:["A CV and their class schedule","A photo and a reference letter","Their transcript and ID card","A short essay about books"],a:0},{q:"Which is NOT mentioned as a duty?",o:["Repairing library computers","Putting books on shelves","Helping visitors","Checking books in and out"],a:0}]},
+{kind:'Poster',text:"INTERNATIONAL FOOD FESTIVAL\nSaturday, 4 May · 11:00–17:00 · Main Field\n\nTaste dishes from 15 countries prepared by our international students!\nEntrance: FREE · Food coupons: Rp 10.000 each\n\nVolunteers needed for setup on Friday afternoon – sign up at the Student Center.\n\nIn case of rain, the festival will move to the Sports Hall.",
+qs:[{q:"What is the main purpose of the poster?",o:["To advertise a campus event","To sell international cookbooks","To recruit new international students","To announce a sports competition"],a:0},{q:"What is needed on Friday?",o:["Helpers to prepare the event","Students to cook dishes","Coupons to be printed","Tickets to be sold"],a:0},{q:"What will happen if it rains?",o:["The event will be held indoors","The event will be cancelled","The event will move to Sunday","Coupons will be refunded"],a:0}]}];
+const AC_P1={title:"The Rise of Urban Farming",text:"In many large cities, people are beginning to grow food in places that were once unused: rooftops, empty lots, and even the walls of buildings. This practice, known as urban farming, has grown rapidly over the past twenty years.\n\nSupporters argue that urban farms bring several benefits. Because food is grown close to where it is eaten, it does not need to be transported long distances, which reduces fuel use and keeps vegetables fresher. Urban gardens can also lower the temperature of surrounding areas, since plants absorb heat that concrete and asphalt would otherwise store.\n\nHowever, urban farming has limitations. Land in cities is expensive, so most urban farms are small and cannot produce enough food to replace traditional agriculture. In addition, soil in former industrial areas may contain harmful chemicals, so farmers often need to grow plants in containers filled with clean soil.\n\nDespite these challenges, many city governments now support urban farming, not mainly as a way to feed entire populations, but as a way to educate residents about food and to build stronger communities.",
+qs:[{q:"What is the passage mainly about?",o:["The benefits and limits of growing food in cities","How to start a rooftop garden","Why food prices are rising in cities","The history of traditional agriculture"],a:0,e:"Paragraph 2 = benefits, paragraph 3 = limitations, paragraph 4 = conclusion."},{q:"The word 'rapidly' in paragraph 1 is closest in meaning to",o:["quickly","quietly","slowly","recently"],a:0,e:"rapid = fast."},{q:"According to paragraph 2, why do urban farms reduce fuel use?",o:["Food travels shorter distances","Farmers use solar power","Plants absorb fuel from the air","City residents drive less"],a:0,e:"'does not need to be transported long distances'"},{q:"Why do farmers in former industrial areas use containers?",o:["The ground soil may be polluted","Containers are cheaper than land","Plants grow faster in containers","Governments require containers"],a:0,e:"'soil … may contain harmful chemicals'"},{q:"What can be inferred about city governments?",o:["They value urban farming for reasons other than food supply","They expect urban farms to replace traditional farms","They plan to ban farming on rooftops","They are not interested in community projects"],a:0,e:"'not mainly as a way to feed entire populations, but…'"}]};
+const AC_P2={title:"How Honeybees Share Directions",text:"When a honeybee finds a good source of flowers, it returns to the hive and performs a special movement known as the waggle dance. The dance tells other bees where the food is located.\n\nDuring the dance, the bee walks in a straight line while shaking its body from side to side, then circles back and repeats the movement. The direction of the straight line shows the direction of the flowers in relation to the sun. If the bee walks straight up the wall of the hive, the food is in the same direction as the sun. If it walks to the right, the food is to the right of the sun.\n\nThe length of the waggle part tells the distance. A longer waggle means the flowers are farther away. Scientists have found that each second of waggling represents roughly one kilometer.\n\nThis system is remarkably precise. Experiments show that bees which watch the dance can find food sources several kilometers away, even though they have never been there before. Researchers believe the dance is one of the most complex forms of communication among insects.",
+qs:[{q:"What is the main purpose of the passage?",o:["To explain how bees tell each other where food is","To describe how bees make honey","To compare bees with other insects","To explain why bees need the sun"],a:0,e:"Topic sentence: 'The dance tells other bees where the food is located.'"},{q:"The word 'it' in paragraph 1 refers to",o:["a honeybee","a source","the hive","the dance"],a:0,e:"Reference: 'a honeybee finds… it returns to the hive'."},{q:"According to paragraph 2, what does the direction of the straight line show?",o:["Where the food is compared to the sun","How much food there is","How far away the food is","Which bees should follow"],a:0,e:"'shows the direction of the flowers in relation to the sun'"},{q:"If a bee waggles for three seconds, the food is probably",o:["about three kilometers away","very close to the hive","in the same direction as the sun","in three different places"],a:0,e:"'each second of waggling represents roughly one kilometer'"},{q:"The word 'precise' in paragraph 4 is closest in meaning to",o:["accurate","beautiful","difficult","quick"],a:0,e:"precise = exact, accurate."}]};
+const AC_M=[
+{title:"The Hidden Cost of Fast Fashion",text:"Fast fashion refers to clothing that is designed, produced, and sold very quickly and cheaply, allowing shoppers to follow the latest trends at low prices. Over the past two decades, global clothing production has roughly doubled, largely because of this business model.\n\nAlthough fast fashion makes clothes affordable, it creates serious environmental problems. Producing a single cotton T-shirt can require around 2,700 liters of water, and many factories release dyes and chemicals into nearby rivers. Furthermore, because the clothes are cheap, consumers tend to wear them only a few times before throwing them away. As a result, millions of tons of textiles end up in landfills every year.\n\nIn response, some companies have started recycling programs that collect old garments in stores. Critics, however, point out that only a small percentage of collected clothing is actually turned into new fabric; the rest is often shipped to other countries or burned.\n\nMany experts believe the most effective solution lies with consumers themselves. Buying fewer items, choosing better-quality clothing, and repairing or exchanging garments can significantly reduce the industry's impact.",
+qs:[{q:"What is the passage mainly about?",o:["The environmental effects of cheap, trendy clothing","The history of cotton production","How to start a clothing business","Why clothing prices are increasing"],a:0},{q:"The word 'affordable' in paragraph 2 is closest in meaning to",o:["cheap enough to buy","fashionable","comfortable","easy to find"],a:0},{q:"According to paragraph 2, why do consumers throw clothes away quickly?",o:["The clothes are inexpensive","The clothes are badly damaged by washing","Stores ask them to return old clothes","The clothes contain harmful chemicals"],a:0},{q:"What do critics say about recycling programs?",o:["Most collected clothing is not made into new fabric","They are too expensive for companies","They collect too little clothing","They are only available in rich countries"],a:0},{q:"What does the author suggest is the best solution?",o:["Changes in how people buy and use clothes","Stricter laws for factories","More recycling programs in stores","Using less cotton in clothing"],a:0}]},
+{title:"Why Do Languages Disappear?",text:"Linguists estimate that about 7,000 languages are spoken in the world today. However, nearly 40 percent of them are considered endangered, meaning that they may stop being spoken within a few generations.\n\nLanguages rarely disappear suddenly. More often, the process begins when speakers shift to a more dominant language for economic or social reasons. Parents may believe that their children will have better opportunities if they speak the national or international language, so they stop using their home language at home. Within two or three generations, only elderly people may still speak it.\n\nWhen a language disappears, much more than words is lost. Many languages contain unique knowledge about local plants, animals, and history that has never been written down. For example, some Indigenous languages have detailed names for medicinal plants that scientists have not yet studied.\n\nFortunately, revival efforts have achieved some success. In New Zealand, Māori 'language nests' – preschools where young children are taught entirely in Māori – have helped increase the number of young speakers. Technology, such as dictionary apps and online courses, is also helping communities document and teach their languages.",
+qs:[{q:"According to paragraph 1, what does 'endangered' mean for a language?",o:["It may soon stop being spoken","It has no written form","It is spoken in many countries","It is difficult to learn"],a:0},{q:"How does language loss usually begin?",o:["People switch to a more useful dominant language","Governments ban the language","Speakers move to other countries suddenly","Schools stop teaching grammar"],a:0},{q:"Why does the author mention medicinal plants?",o:["To show that languages hold unique knowledge","To explain why scientists study languages","To describe a traditional medicine","To compare two Indigenous languages"],a:0},{q:"The word 'revival' in paragraph 4 is closest in meaning to",o:["bringing back to life","careful recording","official approval","rapid change"],a:0},{q:"What can be inferred about Māori 'language nests'?",o:["They start teaching the language at a very young age","They are only for elderly speakers","They teach children in English and Māori equally","They were not successful"],a:0}]},
+{title:"Coral Reefs Under Pressure",text:"Coral reefs cover less than one percent of the ocean floor, yet they support about a quarter of all marine species. For this reason, they are often called the rainforests of the sea.\n\nCorals are tiny animals that live together in large colonies. They get most of their food from algae that live inside their bodies. The algae use sunlight to produce energy, which they share with the coral, and they also give corals their bright colors.\n\nWhen ocean water becomes too warm, however, this partnership breaks down. Stressed corals push the algae out, and without them, the corals turn white – a process known as coral bleaching. Bleached corals are not dead, but they are weak and may starve if temperatures remain high for several weeks.\n\nIndonesia, which lies in the center of the Coral Triangle, has some of the richest reefs on Earth. Local communities depend on them for fishing and tourism. To protect them, scientists are testing ways to grow heat-resistant corals in nurseries and replant them on damaged reefs.",
+qs:[{q:"Why are coral reefs called 'the rainforests of the sea'?",o:["They support a large variety of life","They grow very tall","They produce most of the ocean's oxygen","They are found near the equator"],a:0},{q:"According to paragraph 2, what do the algae provide to corals?",o:["Energy and color","Protection from fish","Calcium for their skeletons","Clean, cool water"],a:0},{q:"The word 'they' in paragraph 2 refers to",o:["the algae","the corals","colonies","their bodies"],a:0},{q:"What is true about bleached corals?",o:["They can still survive if conditions improve","They are already dead","They are stronger than normal corals","They change color to blue"],a:0},{q:"Why does the author mention Indonesia?",o:["To give an example of a country with important reefs","To show where coral bleaching began","To compare Indonesian and Australian reefs","To explain how tourism damages reefs"],a:0}]}];
+const QUESTS=[
+{id:'q1',npc:'fox',title:'Fragment Den · Complete the Words',xp:70},
+{id:'q2',npc:'parrot',title:'Notice Board · Read in Daily Life',xp:60},
+{id:'q3',npc:'tortoise',title:'Scholar Hall · Main Idea & Details',xp:70},
+{id:'q4',npc:'spider',title:'Web of Words · Vocabulary & Inference',xp:70}];
+
+/* ================= MAP ================= */
+const MW=36,MH=26,T=46;
+const grid=[];for(let y=0;y<MH;y++){grid.push(Array(MW).fill(1))}
+const carve=(x1,y1,x2,y2)=>{for(let y=y1;y<=y2;y++)for(let x=x1;x<=x2;x++)grid[y][x]=0};
+carve(14,19,21,24);carve(12,11,23,17);carve(17,17,18,19);
+carve(2,12,9,17);carve(9,14,12,15);
+carve(26,12,33,17);carve(23,14,26,15);
+carve(2,2,9,8);carve(5,8,6,12);
+carve(26,2,33,8);carve(29,8,30,12);
+carve(13,1,22,7);carve(17,7,18,11);
+carve(24,19,29,23);carve(21,21,24,21);
+carve(1,19,11,24);carve(11,21,14,21);
+const GATE=[[17,9],[18,9]];
+const NPC=[
+{id:'guide',x:17.5,y:21.5,e:'🧝‍♀️',n:'Mira the Guide'},
+{id:'fox',x:5.5,y:14.5,e:'🦊',n:'The Fragment Fox'},
+{id:'parrot',x:29.5,y:14.5,e:'🦜',n:'The Notice Parrot'},
+{id:'tortoise',x:5.5,y:4.5,e:'🐢',n:'Scholar Tortoise'},
+{id:'spider',x:29.5,y:4.5,e:'🕷️',n:'The Lexicon Spider'},
+{id:'dragon',x:17.5,y:3.2,e:'🦁',n:'The Sphinx of the Library'}];
+const TEAMS=['Merapi','Rinjani','Bromo','Semeru','Kerinci','Tambora','Krakatau','Agung','Lawu','Ijen','Sinabung'];
+const PORT=[];[[2,20],[4,20],[6,20],[8,20],[10,20],[2,23],[4,23],[6,23],[8,23],[10,23],[6,21.6]].forEach((p,i)=>PORT.push({x:p[0]+.5,y:p[1]+.5,team:TEAMS[i],i}));
+const TORCH=[[14,18],[21,18],[12,10],[23,10],[3,11],[8,11],[27,11],[32,11],[3,1],[8,1],[27,1],[32,1],[14,0],[21,0],[25,18],[28,18],[2,18],[10,18]];
+const qDone=id=>!!W.q[id];
+const allDone=()=>QUESTS.every(q=>qDone(q.id));
+const walk=(x,y)=>{const tx=Math.floor(x),ty=Math.floor(y);if(tx<0||ty<0||tx>=MW||ty>=MH)return false;if(grid[ty][tx])return false;if(!allDone()&&GATE.some(g=>g[0]===tx&&g[1]===ty))return false;return true};
+/* ================= ENGINE ================= */
+const cv=$('#g'),cx=cv.getContext('2d');let VW,VH,DPR;
+const dark=document.createElement('canvas'),dx=dark.getContext('2d');
+function rs(){DPR=window.devicePixelRatio||1;VW=innerWidth;VH=innerHeight;cv.width=VW*DPR;cv.height=VH*DPR;dark.width=VW;dark.height=VH;cx.setTransform(DPR,0,0,DPR,0,0)}
+addEventListener('resize',rs);rs();
+const P={x:17.5,y:23,dir:1,path:null,step:0};const sp=ld('r1pos',null);if(sp){P.x=sp.x;P.y=sp.y}
+const keys={};addEventListener('keydown',e=>{if(busy())return;keys[e.key.toLowerCase()]=1;if(e.key==='e'||e.key==='E'||e.key==='Enter')interact();if(e.key==='j')journal()});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=0);
+let joy={x:0,y:0,on:false};
+const isTouch='ontouchstart' in window;if(isTouch){$('#joy').style.display='block';$('#hint').textContent='Joystick to move · tap the floor · Talk button'}
+const J=$('#joy');J.addEventListener('touchstart',jm,{passive:false});J.addEventListener('touchmove',jm,{passive:false});J.addEventListener('touchend',()=>{joy={x:0,y:0,on:false};J.firstChild.style.left='40px';J.firstChild.style.top='40px'});
+function jm(e){e.preventDefault();const r=J.getBoundingClientRect(),t=e.touches[0];let x=t.clientX-r.left-60,y=t.clientY-r.top-60;const d=Math.hypot(x,y),m=50;if(d>m){x=x/d*m;y=y/d*m}joy={x:x/m,y:y/m,on:true};P.path=null;J.firstChild.style.left=(40+x)+'px';J.firstChild.style.top=(40+y)+'px'}
+let cam={x:0,y:0};
+cv.addEventListener('pointerdown',e=>{if(busy())return;const wx=(e.clientX+cam.x)/T,wy=(e.clientY+cam.y)/T;const n=nearAt(wx,wy);if(n&&Math.hypot(n.x-P.x,n.y-P.y)<1.6){interact();return}const path=bfs(Math.floor(P.x),Math.floor(P.y),Math.floor(wx),Math.floor(wy));if(path){P.path=path;P.step=0}});
+function bfs(sx,sy,tx,ty){if(!walk(tx+.5,ty+.5))return null;const k=(x,y)=>y*MW+x,prev=new Map([[k(sx,sy),-1]]),q=[[sx,sy]];while(q.length){const [x,y]=q.shift();if(x===tx&&y===ty){const out=[];let c=k(x,y);while(c!==-1){out.unshift([c%MW+.5,Math.floor(c/MW)+.5]);c=prev.get(c)}return out}for(const [ddx,ddy] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+ddx,ny=y+ddy;if(walk(nx+.5,ny+.5)&&!prev.has(k(nx,ny))){prev.set(k(nx,ny),k(x,y));q.push([nx,ny])}}}return null}
+const busy=()=>$('#modal').style.display==='block'||$('#dlg').style.display==='block';
+function things(){return NPC.map(n=>({...n,kind:'npc'})).concat(PORT.map(p=>({...p,kind:'portal',n:'Portal · Team '+p.team})))}
+function nearAt(x,y){let b=null,bd=1.2;for(const t of things()){const d=Math.hypot(t.x-x,t.y-y);if(d<bd){bd=d;b=t}}return b}
+function nearest(){let b=null,bd=1.6;for(const t of things()){const d=Math.hypot(t.x-P.x,t.y-P.y);if(d<bd){bd=d;b=t}}return b}
+let last=performance.now(),tt=0,lastSave=0;
+function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;tt+=dt;
+ if(!busy()){let vx=0,vy=0;if(keys['arrowleft']||keys['a'])vx--;if(keys['arrowright']||keys['d'])vx++;if(keys['arrowup']||keys['w'])vy--;if(keys['arrowdown']||keys['s'])vy++;
+  if(joy.on){vx=joy.x;vy=joy.y}
+  if(vx||vy){P.path=null}else if(P.path){const t=P.path[P.step];if(t){const ddx=t[0]-P.x,ddy=t[1]-P.y,d=Math.hypot(ddx,ddy);if(d<.08){P.step++}else{vx=ddx/d;vy=ddy/d}}else P.path=null}
+  const m=Math.hypot(vx,vy);if(m>1){vx/=m;vy/=m}const spd=4.2*dt,r=.28;
+  if(vx){const nx=P.x+vx*spd;if(walk(nx+Math.sign(vx)*r,P.y-r)&&walk(nx+Math.sign(vx)*r,P.y+r))P.x=nx;P.dir=vx<0?-1:1}
+  if(vy){const ny=P.y+vy*spd;if(walk(P.x-r,ny+Math.sign(vy)*r)&&walk(P.x+r,ny+Math.sign(vy)*r))P.y=ny}
+  if(now-lastSave>2000){sv('r1pos',{x:P.x,y:P.y});lastSave=now}}
+ const n=nearest();$('#talk').style.display=(n&&!busy())?'block':'none';if(n)$('#talk').textContent=(n.kind==='portal'?'🌀 Enter':'💬 Talk');
+ draw(n);requestAnimationFrame(loop)}
+function draw(near){cam.x=Math.max(0,Math.min(MW*T-VW,P.x*T-VW/2));cam.y=Math.max(0,Math.min(MH*T-VH,P.y*T-VH/2));if(MW*T<VW)cam.x=(MW*T-VW)/2;if(MH*T<VH)cam.y=(MH*T-VH)/2;
+ cx.fillStyle='#07060c';cx.fillRect(0,0,VW,VH);
+ const x0=Math.max(0,Math.floor(cam.x/T)),y0=Math.max(0,Math.floor(cam.y/T)),x1=Math.min(MW-1,Math.ceil((cam.x+VW)/T)),y1=Math.min(MH-1,Math.ceil((cam.y+VH)/T));
+ for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const sx=x*T-cam.x,sy=y*T-cam.y;
+  if(!grid[y][x]){cx.fillStyle=((x*7+y*13)%5===0)?'#2a2640':((x+y)%2?'#25213a':'#221e36');cx.fillRect(sx,sy,T,T);cx.strokeStyle='rgba(0,0,0,.25)';cx.strokeRect(sx+.5,sy+.5,T-1,T-1)}
+  else{const below=y+1<MH&&!grid[y+1][x];cx.fillStyle=below?'#3b3458':'#15121f';cx.fillRect(sx,sy,T,T);if(below){cx.fillStyle='#4a426e';cx.fillRect(sx,sy+T-8,T,8);cx.fillStyle='rgba(0,0,0,.3)';for(let i=0;i<3;i++)cx.fillRect(sx+(i*17+y*5)%T,sy+8+i*10,12,3)}}}
+ if(!allDone())GATE.forEach(g=>{const sx=g[0]*T-cam.x,sy=g[1]*T-cam.y;cx.fillStyle='#5b3a1a';cx.fillRect(sx,sy,T,T);cx.fillStyle='#ffc857';for(let i=1;i<4;i++)cx.fillRect(sx+i*T/4-2,sy,4,T);cx.font='20px serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillText('🔒',sx+T/2,sy+T/2)});
+ TORCH.forEach(t=>{const sx=t[0]*T-cam.x+T/2,sy=t[1]*T-cam.y+T-14;const f=6+Math.sin(tt*12+t[0])*2;cx.fillStyle='#ff9b2f';cx.beginPath();cx.arc(sx,sy,f,0,7);cx.fill();cx.fillStyle='#ffe08a';cx.beginPath();cx.arc(sx,sy+1,f*.45,0,7);cx.fill()});
+ PORT.forEach(p=>{const sx=p.x*T-cam.x,sy=p.y*T-cam.y;const hue=(p.i*33+tt*40)%360;for(let r=18;r>3;r-=5){cx.strokeStyle=`hsla(${(hue+r*8)%360},90%,65%,.9)`;cx.lineWidth=3;cx.beginPath();cx.ellipse(sx,sy,r,r*.75,tt*2+r,0,5.5);cx.stroke()}cx.fillStyle='#e9e3ff';cx.font='bold 10px system-ui';cx.textAlign='center';cx.fillText(p.team,sx,sy+26)});
+ cx.textAlign='center';cx.textBaseline='middle';
+ NPC.forEach(n=>{if(n.id==='dragon'&&!allDone()&&false)return;const sx=n.x*T-cam.x,sy=n.y*T-cam.y+Math.sin(tt*2+n.x)*2;const qd=QUESTS.find(q=>q.npc===n.id);
+  cx.strokeStyle=(qd&&qDone(qd.id))?'rgba(62,207,142,.8)':'rgba(255,200,87,.85)';cx.lineWidth=2.5;cx.beginPath();cx.ellipse(sx,sy+16,16+Math.sin(tt*4)*2,6,0,0,7);cx.stroke();
+  cx.font=(n.id==='dragon'?'52px':'32px')+' serif';cx.fillText(n.e,sx,sy);
+  const mark=qd?(qDone(qd.id)?'✓':'!'):(n.id==='dragon'?(allDone()?'!':''):'');if(mark){cx.font='bold 16px system-ui';cx.fillStyle=mark==='✓'?'#3ecf8e':'#ffc857';cx.fillText(mark,sx,sy-(n.id==='dragon'?38:26))}cx.fillStyle='#fff'});
+ const px=P.x*T-cam.x,py=P.y*T-cam.y;cx.fillStyle='rgba(0,0,0,.35)';cx.beginPath();cx.ellipse(px,py+14,12,5,0,0,7);cx.fill();cx.save();cx.translate(px,py);cx.scale(P.dir,1);cx.font='30px serif';cx.fillText('🧑‍🎓',0,0);cx.restore();
+ cx.fillStyle='#fff';cx.font='bold 11px system-ui';cx.fillText(S.name?S.name.split(' ')[0]:'You',px,py-24);
+ dx.globalCompositeOperation='source-over';dx.clearRect(0,0,VW,VH);dx.fillStyle='rgba(4,3,10,.68)';dx.fillRect(0,0,VW,VH);dx.globalCompositeOperation='destination-out';
+ const hole=(x,y,r)=>{const g=dx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'rgba(0,0,0,1)');g.addColorStop(.6,'rgba(0,0,0,.7)');g.addColorStop(1,'rgba(0,0,0,0)');dx.fillStyle=g;dx.beginPath();dx.arc(x,y,r,0,7);dx.fill()};
+ hole(px,py,T*4.2);TORCH.forEach(t=>hole(t[0]*T-cam.x+T/2,t[1]*T-cam.y+T,T*2.6+Math.sin(tt*9+t[1])*4));PORT.forEach(p=>hole(p.x*T-cam.x,p.y*T-cam.y,T*1.4));NPC.forEach(n=>hole(n.x*T-cam.x,n.y*T-cam.y,T*1.6));
+ cx.drawImage(dark,0,0,VW,VH);
+ if(near){const sx=near.x*T-cam.x,sy=near.y*T-cam.y;cx.fillStyle='rgba(23,20,42,.9)';cx.strokeStyle='#9b7bff';const w=Math.max(90,near.n.length*7+20);cx.beginPath();cx.roundRect?cx.roundRect(sx-w/2,sy-62,w,24,8):cx.rect(sx-w/2,sy-62,w,24);cx.fill();cx.stroke();cx.fillStyle='#fff';cx.font='bold 12px system-ui';cx.fillText(near.n,sx,sy-50)}}
+
+/* ================= DIALOGUE ================= */
+function say(who,lines,btns){let i=0;$('#dlg').style.display='block';$('#dwho').textContent=who;
+ const show=()=>{SFX.talk();$('#dtxt').innerHTML=lines[i];const last=i===lines.length-1;$('#dbtn').innerHTML='';if(!last){const b=document.createElement('button');b.className='pri';b.textContent='Next ▸';b.onclick=()=>{i++;show()};$('#dbtn').appendChild(b)}else{(btns||[['OK',closeDlg]]).forEach(([t,f,pri])=>{const b=document.createElement('button');if(pri)b.className='pri';b.textContent=t;b.onclick=f;$('#dbtn').appendChild(b)})}};show()}
+const closeDlg=()=>{$('#dlg').style.display='none'};
+function interact(){if(busy())return;const n=nearest();if(!n)return;
+ if(n.kind==='portal'){SFX.portal();if(window.CE2_API){say('🌀 Portal · Team '+n.team,['This portal leads to Team '+n.team+"'s chat dimension (max 6 travelers).",'Only enter YOUR team\'s portal!'],[['Not now',closeDlg],['Enter 🌀',()=>{location.href='../rooms/index.html?team='+n.team},1]])}else say('🌀 Portal · Team '+n.team,['This portal leads to Team '+n.team+"'s chat dimension.",'The portals are still sealed. Your lecturer will open them in class.']);return}
+ if(n.id==='guide'){if(!S.name){closeDlg();nameForm();return}
+  say(n.n,['Welcome to the <b>Reading Dungeon</b>, '+esc(S.name.split(' ')[0])+'! 📚','Four masters guard the chambers. Each teaches one reading skill: learn ▸ practice ▸ get feedback.','Clear all four chambers and the gate to the north opens. The <b>Sphinx of the Library</b> waits there with a real TOEFL Reading test (50 questions, 30 minutes).','The portals in the west hall lead to your team rooms. Press 📜 Journal anytime to see your progress. Good luck!'],[['Let\'s go!',closeDlg,1]]);return}
+ if(n.id==='dragon'){if(!allDone()){say(n.n,['Hmm… Only those who clear all four chambers may answer my riddles.']);return}
+  say(n.n,['So… you have learned from my four guardians.','My riddles are the REAL TOEFL Reading section: 50 questions in 30 minutes. Complete the Words, Daily Life texts, and Academic Passages.','Are you ready?'],[['Not yet',closeDlg],['Fight! ⚔️',()=>{closeDlg();boss()},1]]);return}
+ const q=QUESTS.find(x=>x.npc===n.id);const intro={fox:['Hehe… I bit the ends off all the words in my den!','Fill in the missing letters to complete the text. This is TOEFL "Complete the Words".'],parrot:['Squawk! Notice! Email! Schedule! Squawk!','Real-life texts are everywhere. Learn to SCAN them quickly for the information you need.'],tortoise:['Slow and steady… that is how scholars read.','Academic passages: find the MAIN IDEA and locate DETAILS without reading every word twice.'],spider:['Every word is connected in my web…','Learn to guess word meanings from context, find what "it" and "they" refer to, and make smart inferences.']}[n.id];
+ say(n.n,intro.concat(qDone(q.id)?['You cleared this chamber already ('+'★'.repeat(W.q[q.id])+'). Want to train again?']:[]),[['Later',closeDlg],[qDone(q.id)?'Train again':'Start quest',()=>{closeDlg();startQuest(q.id)},1]])}
+function nameForm(){openM(`<div class="card"><h2>Your full name</h2><p class="mut">Use the same name as in the Vocabulary Drill (it is used for your completion code).</p><input class="nm" id="nm" maxlength="60" value="${esc(S.name)}"><div class="row" style="margin-top:10px"><button class="pri" onclick="if($('#nm').value.trim().length>2){S.name=$('#nm').value.trim();save();closeM();afterName()}">Save</button></div></div>`)}
+/* ================= MODAL / QUEST ENGINE ================= */
+function openM(h){$('#modal').style.display='block';$('#min').innerHTML=h;$('#modal').scrollTop=0}
+function closeM(){$('#modal').style.display='none';clearInterval(window._tm)}
+function head(t,sub){return `<div class="row" style="align-items:center"><b style="flex:1">${t}</b><button style="flex:none" onclick="closeM()">✕ Leave</button></div>${sub?'<div class="mut">'+sub+'</div>':''}`}
+function cards(title,list,done){let i=0;const show=()=>{openM(head(title,'Learn · card '+(i+1)+' of '+list.length)+`<div class="bar"><i style="width:${(i+1)/list.length*100}%"></i></div><div class="card">${list[i]}</div><div class="row"><button ${i?'':'disabled'} id="cb">← Back</button><button class="pri" id="cn">${i===list.length-1?'Start check ▸':'Next ▸'}</button></div>`);$('#cb').onclick=()=>{i--;show()};$('#cn').onclick=()=>{if(i===list.length-1)done();else{i++;show()}}};show()}
+function mcq(title,items,done,opt={}){let i=0,score=0,combo=0;const list=opt.noShuffle?items:shuf(items);
+ const show=()=>{const it=list[i];const ord=shuf(it.o.map((t,k)=>({t,k})));
+  openM(head(title,(opt.label||'Check')+' · '+(i+1)+' / '+list.length+(combo>=3?' · 🔥 ×'+combo:''))+`<div class="bar"><i style="width:${i/list.length*100}%"></i></div><div class="card"><b>${esc(it.q)}</b><div class="opts">${ord.map((o,x)=>`<button data-k="${o.k}"><b style="color:var(--gold)">${'ABCD'[x]}.</b> ${esc(o.t)}</button>`).join('')}</div><div id="fb" style="margin-top:10px"></div></div><div id="nx"></div>`);
+  document.querySelectorAll('.opts button').forEach(b=>b.onclick=()=>{if(b.parentNode.dataset.done)return;b.parentNode.dataset.done=1;const ok=+b.dataset.k===it.a;document.querySelectorAll('.opts button').forEach(x=>{if(+x.dataset.k===it.a)x.classList.add('right')});
+   if(ok){score++;combo++;SFX.ok();addXP(5);floatXP(b,'+5 XP')}else{combo=0;SFX.bad();b.classList.add('wrong')}
+   $('#fb').innerHTML=(ok?'<span class="ok">✔ Correct!</span> ':'<span class="no">✘ The answer is <b>'+'ABCD'[ord.findIndex(o=>o.k===it.a)]+'. '+esc(it.o[it.a])+'</b>.</span><br>')+(it.e?'💡 '+esc(it.e):'');
+   $('#nx').innerHTML='<button class="pri" style="width:100%">'+(i===list.length-1?'Finish ▸':'Next ▸')+'</button>';$('#nx button').onclick=()=>{i++;if(i<list.length)show();else done(score,list.length)}})};show()}
+function orderTask(title,sents,done){const corr=sents.slice();let pool=shuf(sents.map((t,k)=>({t,k}))),picked=[];
+ const show=()=>{openM(head(title,'Check · put the sentences in the best order')+`<div class="card"><div class="mut">Tap sentences in order (1 → 5). Tap a placed one to remove it.</div><div class="slots" id="sl" style="flex-direction:column;align-items:stretch">${picked.map((p,j)=>`<div class="chunk" data-j="${j}">${j+1}. ${esc(p.t)}</div>`).join('')}</div><div class="chunks" style="flex-direction:column">${pool.map((p,j)=>`<div class="chunk" data-p="${j}" style="background:#221d3d">${esc(p.t)}</div>`).join('')}</div><div id="fb" style="margin-top:10px"></div></div><button class="pri" style="width:100%" id="ck" ${pool.length?'disabled':''}>Check order</button>`);
+  document.querySelectorAll('[data-p]').forEach(e=>e.onclick=()=>{picked.push(pool.splice(+e.dataset.p,1)[0]);show()});document.querySelectorAll('[data-j]').forEach(e=>e.onclick=()=>{pool.push(picked.splice(+e.dataset.j,1)[0]);show()});
+  $('#ck').onclick=()=>{const ok=picked.every((p,j)=>p.k===j);ok?SFX.ok():SFX.bad();$('#fb').innerHTML=ok?'<span class="ok">✔ Perfect structure!</span>':'<span class="no">✘ Correct order:</span><ol>'+corr.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ol><div class="tip">Topic sentence ▸ Reason 1 ▸ Reason 2 ▸ Example ▸ Conclusion. Linkers (First, Second, For example, Therefore) are your clues.</div>';if(ok)addXP(15,2);$('#ck').textContent='Continue ▸';$('#ck').onclick=()=>done(ok?1:0)}};show()}
+function basTask(title,items,done,opt={}){let i=0,score=0;const res=[];const T0=Date.now();
+ const show=()=>{const it=items[i];let pool=shuf(it[1].map((t,k)=>({t,k}))),picked=[];
+  const render=()=>{const tl=opt.timer?Math.max(0,opt.timer-Math.floor((Date.now()-T0)/1000)):null;
+   openM((opt.mock?'<div class="row" style="align-items:center"><b style="flex:1">🐉 Writing Test · Part 1</b><span class="timer" id="tm"></span></div>':head(title,'Practice · '+(i+1)+' / '+items.length))+`<div class="bar"><i style="width:${i/items.length*100}%"></i></div><div class="card rel"><div class="wm" style="background-image:url(${wmURL()})"></div><div class="mut">Make an appropriate sentence. (${i+1} of ${items.length})</div><div class="ctx">💬 ${esc(it[0])}</div><div class="slots">${picked.length?picked.map((p,j)=>`<span class="chunk" data-j="${j}">${esc(p.t)}</span>`).join(''):'<span class="mut">Tap the word groups below…</span>'}</div><div class="chunks">${pool.map((p,j)=>`<span class="chunk" data-p="${j}">${esc(p.t)}</span>`).join('')}</div><div id="fb" style="margin-top:10px"></div></div><button class="pri" style="width:100%" id="ck" ${pool.length?'disabled':''}>${opt.mock?'Next ▸':'Check'}</button>`);
+   document.querySelectorAll('[data-p]').forEach(e=>e.onclick=()=>{picked.push(pool.splice(+e.dataset.p,1)[0]);render()});document.querySelectorAll('[data-j]').forEach(e=>e.onclick=()=>{pool.push(picked.splice(+e.dataset.j,1)[0]);render()});
+   $('#ck').onclick=()=>{const ok=picked.every((p,j)=>p.t===it[1][j]);if(ok)score++;res.push({ok,ans:picked.map(p=>p.t).join(' '),it});
+    if(opt.mock){i++;i<items.length?show():done(score,res);return}
+    ok?SFX.ok():SFX.bad();if(ok){addXP(8,1);floatXP($('#ck'),'+8 XP')}
+    $('#fb').innerHTML=(ok?'<span class="ok">✔ Correct!</span>':'<span class="no">✘ Correct answer:</span> <b>'+esc(it[1].join(' '))+'</b>')+'<div class="tip">💡 '+esc(it[2])+'</div>';
+    $('#ck').textContent=i===items.length-1?'Finish ▸':'Next ▸';$('#ck').onclick=()=>{i++;i<items.length?show():done(score,res)}}};
+  render()};
+ if(opt.timer){clearInterval(window._tm);window._tm=setInterval(()=>{const l=Math.max(0,opt.timer-Math.floor((Date.now()-T0)/1000));const e=$('#tm');if(e)e.textContent='⏱ '+Math.floor(l/60)+':'+String(l%60).padStart(2,'0');if(l<=0){clearInterval(window._tm);while(res.length<items.length)res.push({ok:false,ans:'(no answer)',it:items[res.length]});done(score,res)}},500)}
+ show()}
+function wmURL(){const c=document.createElement('canvas');c.width=240;c.height=120;const x=c.getContext('2d');x.translate(120,60);x.rotate(-.35);x.fillStyle='#fff';x.font='600 14px system-ui';x.textAlign='center';x.fillText((S.name||'student')+' · '+today(),0,0);return c.toDataURL()}
+/* writing task */
+const wc=t=>(t.trim().match(/[A-Za-z’'-]+/g)||[]).length;
+const has=(t,re)=>re.test(t);
+const CK={
+ ad:(t,names)=>[[wc(t)>=100,'At least 100 words ('+wc(t)+')'],[has(t,/\b(i think|i believe|in my (view|opinion)|from my perspective|personally)\b/i),'Clear opinion phrase (I believe / In my view…)'],[names.some(n=>t.toLowerCase().includes(n)),'Mentions a classmate by name'],[has(t,/\b(because|since|this is why|the reason)\b/i),'Gives a reason (because / since…)'],[has(t,/\b(for example|for instance|such as|in my experience|when i)\b/i),'Gives an example'],[has(t,/\b(however|although|on the other hand|while|therefore|overall|in addition|moreover)\b/i),'Uses a linking word']],
+ para:t=>[[wc(t)>=120&&wc(t)<=170,'120–160 words ('+wc(t)+')'],[has(t,/\b(i think|i believe|in my opinion|i agree|i disagree)\b/i),'Topic sentence with opinion'],[has(t,/\b(first|firstly|one reason)\b/i),'Reason 1 marker (First…)'],[has(t,/\b(second|secondly|another reason|also)\b/i),'Reason 2 marker (Second…)'],[has(t,/\b(for example|for instance)\b/i),'Example marker'],[has(t,/\b(in conclusion|to sum up|therefore|overall)\b/i),'Concluding sentence']],
+ email:(t,pts)=>[[has(t,/^\s*(dear|hello|hi)\b/i),'Greeting (Dear …,)'],[has(t,/\b(i am writing|i'm writing|i would like to)\b/i),'States the purpose early'],[wc(t)>=80,'At least 80 words ('+wc(t)+')'],[has(t,/\b(regards|sincerely|best wishes|thank you)\b/i),'Polite closing'],...pts.map(p=>[null,'Covers: '+p])]};
+function writeTask(cfg){const T0=Date.now();let txt=cfg.prev||'';
+ openM((cfg.mock?`<div class="row" style="align-items:center"><b style="flex:1">🐉 Writing Test · ${cfg.part}</b><span class="timer" id="tm"></span></div>`:head(cfg.title,cfg.sub))+`<div class="card rel"><div class="wm" style="background-image:url(${wmURL()})"></div>${cfg.promptHTML}</div><textarea id="ta" placeholder="Type your answer here… (pasting is disabled)" spellcheck="false" autocorrect="off" autocomplete="off">${esc(txt)}</textarea><div class="mut" id="wcnt"></div>${cfg.mock?'':'<div class="card" id="cks"></div>'}<button class="pri" style="width:100%" id="sub">Submit</button>`);
+ const ta=$('#ta');const upd=()=>{txt=ta.value;$('#wcnt').textContent=wc(txt)+' words';if(!cfg.mock){const c=cfg.checks(txt);$('#cks').innerHTML='<b>Live checklist</b>'+c.map(([ok,l])=>`<div class="ck ${ok?'on':''}">${ok===null?'☐':ok?'✅':'⬜'} ${l}</div>`).join('')}};ta.oninput=upd;upd();
+ if(cfg.time){clearInterval(window._tm);window._tm=setInterval(()=>{const l=Math.max(0,cfg.time-Math.floor((Date.now()-T0)/1000));const e=$('#tm');if(e)e.textContent='⏱ '+Math.floor(l/60)+':'+String(l%60).padStart(2,'0');if(l<=0){clearInterval(window._tm);toast('⏱ Time is up!');cfg.done(ta.value)}},500)}
+ $('#sub').onclick=()=>{if(wc(ta.value)<5){toast('✍️ Write your answer first');return}clearInterval(window._tm);cfg.done(ta.value)}}
+function adPrompt(a){return `<div class="mut">Your professor is teaching a class. Write a post responding to the professor's question. In your response, express and support your opinion and make a contribution to the discussion. An effective response contains at least 100 words.</div><div class="post"><b>👩‍🏫 Professor:</b> ${esc(a.prof)}</div>${a.posts.map(p=>`<div class="post"><b>${p[0]}:</b> ${esc(p[1])}</div>`).join('')}`}
+function emailPrompt(e){return `<div class="mut">Write an email. An effective response is clear, uses appropriate language, and covers all the points. (About 7 minutes)</div><div class="post">${esc(e.task)}</div>`}
+function review(cfg){let tab=Object.keys(cfg.models)[Object.keys(cfg.models).length-1];let rate=null;
+ const show=()=>{const keysM=Object.keys(cfg.models);const m=cfg.models[tab];
+  openM(head(cfg.title,'Compare & score yourself')+`<div class="card"><h3>Your answer (${wc(cfg.text)} words)</h3><div class="post" style="white-space:pre-wrap">${esc(cfg.text)||'<span class="mut">(empty)</span>'}</div>${cfg.checks?'<b>Auto-check</b>'+cfg.checks(cfg.text).map(([ok,l])=>`<div class="ck ${ok?'on':''}">${ok===null?'☐':ok?'✅':'⬜'} ${l}</div>`).join(''):''}</div>
+  <div class="card"><h3>Model answers</h3>${keysM.length>1?'<div class="tabs">'+keysM.map(k=>`<button class="${k===tab?'on':''}" data-t="${k}">${{weak:'😕 Weak',ok:'🙂 OK',strong:'🤩 Strong'}[k]}</button>`).join('')+'</div>':''}<div class="post" style="white-space:pre-wrap">${esc(m[0])}</div><div class="tip">${esc(m[1])}</div></div>
+  <div class="card"><h3>Score yourself honestly (0–5)</h3><div class="rub">${[0,1,2,3,4,5].map(k=>`<button data-r="${k}" class="${rate===k?'on':''}">${k}</button>`).join('')}</div><div class="mut" style="margin-top:8px">${RUB.map(r=>'• '+r).join('<br>')}</div></div>
+  <div class="row">${cfg.revise?`<button id="rev" ${rate===null?'disabled':''}>✏️ Revise (+20 XP bonus)</button>`:''}<button class="pri" id="fin" ${rate===null?'disabled':''}>Finish ▸</button></div>`);
+  document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{tab=b.dataset.t;show()});document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{rate=+b.dataset.r;show()});
+  $('#fin').onclick=()=>cfg.done(rate,false);if(cfg.revise)$('#rev').onclick=()=>cfg.revise(rate)};show()}
+function result(q,stars,extra){if(window.ce2Streak){const r=ce2Streak(S);save();if(r.used)toast('🧊 Streak freeze used ×'+r.used)}setTimeout(()=>window.ce2Sync&&ce2Sync(true),300);const xp=q.xp+stars*10,coins=stars*3;const first=!W.q[q.id];W.q[q.id]=Math.max(W.q[q.id]||0,stars);saveW();addXP(first?xp:Math.round(xp/3),first?coins:1);SFX.win();
+ if(allDone()&&first)setTimeout(()=>toast('🔓 The Dragon gate is open!'),900);
+ openM(`<div class="card" style="text-align:center"><h2>${q.title}</h2><div class="stars">${[1,2,3].map(k=>`<span class="${k<=stars?'on':''}">★</span>`).join('')}</div>${extra||''}<p>+${first?xp:Math.round(xp/3)} XP · +${first?coins:1} 🪙</p></div><button class="pri" style="width:100%" onclick="closeM()">Back to the dungeon ▸</button>`)}
+const st=(s,t)=>s/t>=.9?3:s/t>=.6?2:1;
+/* ================= READING ENGINES ================= */
+function ctwMake(text){const sents=text.match(/[^.!?]+[.!?]+/g)||[text];let n=0,flip=0;const blanks=[];
+ const html=sents.map((s,si)=>s.replace(/[A-Za-z][A-Za-z'-]*/g,w=>{if(si===0||n>=10||w.length<3||/[A-Z]/.test(w[0])||/['-]/.test(w))return w;flip^=1;if(!flip)return w;const keep=Math.floor(w.length/2);blanks.push(w.slice(keep).toLowerCase());const i=n++;return `${w.slice(0,keep)}<input class="gap" data-i="${i}" maxlength="${w.length-keep}" style="width:${(w.length-keep)*0.75+0.9}em" autocomplete="off" autocapitalize="off" spellcheck="false">`})).join('');
+ return {html,blanks}}
+function ctwTask(title,texts,done,opt={}){let ti=0,score=0,total=0;const log=[];const T0=opt.T0||Date.now();
+ const show=()=>{if(ti>=texts.length){done(score,total,log);return}const c=ctwMake(texts[ti]);total+=c.blanks.length;
+  openM((opt.mock?`<div class="row" style="align-items:center"><b style="flex:1">🦁 Reading Test · Part 1 · Complete the Words</b><span class="timer" id="tm"></span></div>`:head(title,'Practice · paragraph '+(ti+1)+' / '+texts.length))+`<div class="card rel"><div class="wm" style="background-image:url(${wmURL()})"></div><div class="mut" style="margin-bottom:6px">Fill in the missing letters to complete the text.</div><div class="ctw">${c.html}</div></div><div id="fb"></div><button class="pri" style="width:100%" id="ck">${opt.mock?'Next ▸':'Check'}</button>`);
+  const gs=[...document.querySelectorAll('.gap')];gs.forEach((g,i)=>g.addEventListener('input',()=>{if(g.value.length>=+g.maxLength&&gs[i+1])gs[i+1].focus()}));
+  $('#ck').onclick=()=>{let ok=0;gs.forEach(g=>{const r=g.value.trim().toLowerCase()===c.blanks[+g.dataset.i];if(r)ok++;log.push({ok:r,q:'gap',ans:g.value,cor:c.blanks[+g.dataset.i]});if(!opt.mock){g.classList.add(r?'gok':'gno');g.disabled=true;if(!r){g.insertAdjacentHTML('afterend',`<sup class="ok">${c.blanks[+g.dataset.i]}</sup>`)}}});score+=ok;
+   if(opt.mock){ti++;show();return}ok>=8?SFX.win():ok>=5?SFX.ok():SFX.bad();addXP(ok*3,Math.floor(ok/4));
+   $('#fb').innerHTML=`<div class="card"><b>${ok} / ${c.blanks.length} correct</b><div class="tip">💡 Use grammar (singular/plural, verb tense) and the meaning of the sentence. Common endings: -tion, -ment, -ing, -ed, -ly, -s.</div></div>`;
+   $('#ck').textContent=ti===texts.length-1?'Finish ▸':'Next paragraph ▸';$('#ck').onclick=()=>{ti++;show()}}};
+ show()}
+const fmt=t=>esc(t).replace(/\n/g,'<br>');
+function readSet(title,sets,done,opt={}){let si=0,qi=0,score=0,total=sets.reduce((n,s)=>n+s.qs.length,0),qn=0,combo=0;const log=[];
+ const show=()=>{if(si>=sets.length){done(score,total,log);return}const s=sets[si];if(qi>=s.qs.length){si++;qi=0;show();return}const it=s.qs[qi];const ord=shuf(it.o.map((t,k)=>({t,k})));
+  const hd=opt.mock?`<div class="row" style="align-items:center"><b style="flex:1">🦁 Reading Test · ${esc(s.part||'')}</b><span class="timer" id="tm"></span></div>`:head(title,(opt.label||'Practice')+' · '+(qn+1)+' / '+total+(combo>=3?' · 🔥 ×'+combo:''));
+  openM(hd+`<div class="bar"><i style="width:${qn/total*100}%"></i></div><div class="card rel txt"><div class="wm" style="background-image:url(${wmURL()})"></div><div class="mut">${esc(s.kind||'Academic passage')}${s.title?' · <b>'+esc(s.title)+'</b>':''}</div><div style="margin-top:6px">${fmt(s.text)}</div></div><div class="card"><b>${esc(it.q)}</b><div class="opts">${ord.map((o,x)=>`<button data-k="${o.k}"><b style="color:var(--gold)">${'ABCD'[x]}.</b> ${esc(o.t)}</button>`).join('')}</div><div id="fb" style="margin-top:10px"></div></div><div id="nx"></div>`);
+  document.querySelectorAll('.opts button').forEach(b=>b.onclick=()=>{if(b.parentNode.dataset.done)return;b.parentNode.dataset.done=1;const ok=+b.dataset.k===it.a;qn++;if(ok)score++;log.push({ok,q:it.q,ans:it.o[+b.dataset.k],cor:it.o[it.a]});
+   if(opt.mock){qi++;show();return}
+   document.querySelectorAll('.opts button').forEach(x=>{if(+x.dataset.k===it.a)x.classList.add('right')});
+   if(ok){combo++;SFX.ok();addXP(6);floatXP(b,'+6 XP')}else{combo=0;SFX.bad();b.classList.add('wrong')}
+   $('#fb').innerHTML=(ok?'<span class="ok">✔ Correct!</span> ':'<span class="no">✘ The answer is <b>'+'ABCD'[ord.findIndex(o=>o.k===it.a)]+'. '+esc(it.o[it.a])+'</b>.</span><br>')+(it.e?'💡 '+esc(it.e||''):'');
+   $('#nx').innerHTML='<button class="pri" style="width:100%">Next ▸</button>';$('#nx button').onclick=()=>{qi++;show()}})};
+ show()}
+/* ================= QUESTS ================= */
+function startQuest(id){const q=QUESTS.find(x=>x.id===id);
+ if(id==='q1')cards(q.title,[
+ `<h2>🦊 Complete the Words</h2><p>You read a short paragraph. Some words are <b>cut in half</b>: only the first letters are shown. Type the missing letters.</p><div class="ex">Many of them sp<u>&nbsp;&nbsp;&nbsp;</u> more than an hour on the road.<br>▸ sp<b>end</b></div><p>The first sentence is always complete. Read it carefully: it tells you the topic.</p>`,
+ `<h2>Use grammar clues</h2><ul><li>After <b>a/an/the</b> → a noun (the jour<b>ney</b>)</li><li>After <b>can/will/must</b> → base verb (can ma<b>ke</b>)</li><li>Third person → <b>-s</b> (it hel<b>ps</b>)</li><li>Past time → <b>-ed</b> (they notic<b>ed</b>)</li><li>Before a noun → adjective (str<b>ong</b> flavor)</li></ul>`,
+ `<h2>Use meaning clues</h2><p>Ask: does the word fit the topic? <b>Collocations</b> (words that go together) help a lot: <i>save time, make a decision, take a break</i>.</p><div class="tip">🇮🇩 Latihan Vocab Drill harianmu sangat membantu di bagian ini!</div>`],
+ ()=>ctwTask(q.title,CTW_P,(s,t)=>result(q,st(s,t),`<div class="big">${s}/${t}</div>`)));
+ if(id==='q2')cards(q.title,[
+ `<h2>🦜 Read in Daily Life</h2><p>Short real-life texts: <b>emails, notices, menus, schedules, ads, text messages</b>. Questions ask about purpose, details, and what someone will probably do.</p>`,
+ `<h2>Scan, don't read everything</h2><ol><li>Read the <b>question first</b>.</li><li>Find the <b>key word</b> (a time, name, place, price).</li><li>Jump to that part of the text.</li></ol><div class="tip">🇮🇩 Jawaban benar sering memakai SINONIM: donated → given away, postponed → moved to a later date.</div>`,
+ `<h2>Watch for traps</h2><ul><li>"NOT" questions: find the three that ARE mentioned.</li><li>Numbers: "every 15 minutes" = 4 times an hour.</li><li>Conditions: "Mon–Thu only", "not valid on holidays".</li></ul>`],
+ ()=>readSet(q.title,DL_P,(s,t)=>result(q,st(s,t),`<div class="big">${s}/${t}</div>`)));
+ if(id==='q3')cards(q.title,[
+ `<h2>🐢 Academic passages</h2><p>About <b>200 words</b> on a science, history, or social topic. Usually 5 questions: main idea, details, vocabulary, reference, inference.</p>`,
+ `<h2>Main idea = the whole passage</h2><p>Read the <b>first sentence of each paragraph</b>. The main idea covers ALL paragraphs, not just one.</p><div class="ex">P1: urban farming is growing · P2: benefits · P3: limitations · P4: governments' view<br>▸ Main idea: benefits AND limits of urban farming</div><div class="tip">🇮🇩 Pilihan yang terlalu sempit (hanya 1 paragraf) atau terlalu luas = salah.</div>`,
+ `<h2>Detail questions</h2><p>"According to paragraph 2…" → go to that paragraph, find the key word, and look for a <b>paraphrase</b> in the options.</p>`],
+ ()=>readSet(q.title,[{...AC_P1,kind:'Academic passage'}],(s,t)=>result(q,st(s,t),`<div class="big">${s}/${t}</div>`)));
+ if(id==='q4')cards(q.title,[
+ `<h2>🕷️ Vocabulary, reference & inference</h2><h3>Vocabulary in context</h3><p>Put each option into the sentence. The one that keeps the same meaning wins.</p><h3>Reference</h3><p>"The word <b>it</b> refers to…" → look BACK at the nearest noun that makes sense.</p><h3>Inference</h3><p>Not written directly, but clearly <b>supported</b> by the text. Don't choose something that is only possible.</p>`],
+ ()=>readSet(q.title,[{...AC_P2,kind:'Academic passage'}],(s,t)=>result(q,st(s,t),`<div class="big">${s}/${t}</div>`)))}
+/* ================= BOSS: REAL TOEFL READING ================= */
+function boss(){openM(`<div class="card"><h2>🦁 TOEFL Reading · Practice Test</h2><p>Real format: <b>50 questions · 30 minutes</b>.</p><ol><li><b>Complete the Words</b> – 2 paragraphs, 20 gaps</li><li><b>Read in Daily Life</b> – 5 texts, 15 questions</li><li><b>Read an Academic Passage</b> – 3 passages, 15 questions</li></ol><p class="mut">No feedback until the end. If you leave, the test restarts.</p></div><button class="pri" style="width:100%" id="go">Answer the riddles 🦁</button>`);
+ $('#go').onclick=()=>{const T0=Date.now(),LIM=30*60;let done=false;const R={};
+  clearInterval(window._tm);window._tm=setInterval(()=>{const l=Math.max(0,LIM-Math.floor((Date.now()-T0)/1000));const e=$('#tm');if(e)e.textContent='⏱ '+Math.floor(l/60)+':'+String(l%60).padStart(2,'0');if(l<=0&&!done){done=true;clearInterval(window._tm);toast('⏱ Time is up!');finishBoss(R)}},500);
+  ctwTask('',CTW_M,(s1,t1,l1)=>{R.c=[s1,t1,l1];readSet('',DL_M.map(d=>({...d,part:'Part 2 · Daily Life'})),(s2,t2,l2)=>{R.d=[s2,t2,l2];readSet('',AC_M.map(a=>({...a,kind:'Academic passage',part:'Part 3 · Academic Passages'})),(s3,t3,l3)=>{R.a=[s3,t3,l3];if(!done){done=true;clearInterval(window._tm);finishBoss(R)}},{mock:1})},{mock:1})},{mock:1})}}
+function finishBoss(...a){if(window.ce2Streak){ce2Streak(S);save()}const r=finishBoss_(...a);setTimeout(()=>window.ce2Sync&&ce2Sync(true),300);return r}
+function finishBoss_(R){const g=k=>R[k]||[0,0,[]];const s=g('c')[0]+g('d')[0]+g('a')[0],t=50;const band=Math.max(1,Math.round((1+5*s/t)*2)/2);const sc=Math.round(band*10);const first=!W.boss;W.boss=Math.max(W.boss||0,sc);saveW();addXP(first?200:60,first?30:5);badge('rsphinx','Sphinx Solver');SFX.win();
+ const code=mkCode('R',1,W.boss);
+ const gapRev=(g('c')[2]).map((l,i)=>`<span class="${l.ok?'ok':'no'}">${i+1}. ${esc(l.cor)}${l.ok?'':' ('+esc(l.ans||'—')+')'}</span>`).join(' · ');
+ const qRev=(arr)=>arr.map(l=>`<div class="ck ${l.ok?'on':''}">${l.ok?'✅':'❌'} ${esc(l.q)}<br><span class="mut">Your answer: ${esc(l.ans||'—')}${l.ok?'':' · Correct: '+esc(l.cor)}</span></div>`).join('');
+ openM(`<div class="card" style="text-align:center"><div style="font-size:60px">🦁✨</div><h2>The Sphinx bows to you!</h2><div class="big">${s}/${t}</div><p class="mut">Complete the Words ${g('c')[0]}/20 · Daily Life ${g('d')[0]}/15 · Academic ${g('a')[0]}/15</p><p>Estimated band <b>${band.toFixed(1)} / 6</b><br><span class="mut">(estimate from your raw score; the real test is adaptive)</span></p><h3>Completion code</h3><div class="code">${code}</div><div class="mut">${esc(S.name)} · Reading Week 1 · ${today()}<br>Submit this code to your lecturer.</div></div><button class="pri" style="width:100%" onclick="closeM()">Back to the dungeon ▸</button>
+ <div class="card"><h3>Part 1 answers</h3><div style="line-height:1.9">${gapRev||'—'}</div></div><div class="card"><h3>Part 2 · Daily Life</h3>${qRev(g('d')[2])}</div><div class="card"><h3>Part 3 · Academic</h3>${qRev(g('a')[2])}</div>`)}
+/* ================= JOURNAL ================= */
+const BN={first:'First Steps',s3:'3-Day Streak',s7:'7-Day Streak',s14:'14-Day Streak',s30:'30-Day Streak',perf:'Near-Perfect Set',star9:'9-Star Day',c10:'Combo ×10',c25:'Combo ×25',back:'Comeback',boss:'Boss Slayer',half:'Halfway Hero',fin:'Finisher',wdragon:'Writing Dragon Slayer',lsiren:'Siren Slayer',rsphinx:'Sphinx Solver'};
+function journal(){if(busy()&&$('#modal').style.display==='block')return;closeDlg();
+ openM(`<div class="row" style="align-items:center"><b style="flex:1">📜 Journal</b><button style="flex:none" onclick="closeM()">✕</button></div><div class="card">${QUESTS.map(q=>`<div class="ql"><span>${NPC.find(n=>n.id===q.npc).e} ${q.title}</span><span style="color:var(--gold)">${qDone(q.id)?'★'.repeat(W.q[q.id])+'☆'.repeat(3-W.q[q.id]):'<span class="mut">not cleared</span>'}</span></div>`).join('')}<div class="ql"><span>🦁 Sphinx of the Library (real test)</span><span>${W.boss?'<b style="color:var(--gold)">Band '+(W.boss/10).toFixed(1)+'</b>':allDone()?'<span class="ok">gate open!</span>':'🔒'}</span></div></div>${W.boss?`<div class="card" style="text-align:center"><div class="mut">Your best completion code</div><div class="code">${mkCode('R',1,W.boss)}</div></div>`:''}<div class="card"><div class="mut">Student</div><b>${esc(S.name||'(talk to Mira to set your name)')}</b><div class="mut" style="margin-top:6px">⭐ ${S.xp} XP · Level ${level()} · 🪙 ${S.coins} · 🔥 streak ${S.streak}</div>${S.badges.length?'<div style="margin-top:6px">'+S.badges.map(b=>'<span class="badge">🏅 '+(BN[b]||b)+'</span>').join('')+'</div>':''}</div>`)}
+hud();requestAnimationFrame(loop);
+function tutorial(after){const mob=isTouch;const T=[
+['🧭','How to move',mob?'Use the <b>joystick</b> (bottom-left) to walk, or simply <b>tap the floor</b> where you want to go.':'Use the <b>arrow keys</b> or <b>W A S D</b> to walk, or <b>click the floor</b> where you want to go.'],
+['💬','Talk to characters','Walk close to a character. A <b>💬 Talk</b> button appears'+(mob?'':' (or press <b>E</b>)')+'.<br><span style="color:#ffc857">!</span> = quest waiting · <span style="color:#3ecf8e">✓</span> = chamber cleared.<br>Start with <b>Mira the Guide</b> 🧝‍♀️ next to you.'],
+['📜','Clear the chambers','There are four chambers. Each guardian teaches one skill:<br><b>Learn</b> (short lesson) ▸ <b>Check</b> (quick quiz) ▸ <b>Practice</b>.<br>Earn ⭐ stars, XP and 🪙 coins. You can train again anytime for a better score.'],
+['🔒','The final boss','When all chambers are cleared, the gate in the north opens. 🦁 the Sphinx of the Library gives you a REAL TOEFL Reading test (50 questions · 30 min).<br>You get an estimated band and a <b>completion code</b> → submit it to your lecturer.'],
+['🌀','Team portals','The 11 glowing portals in the west hall are your <b>team chat rooms</b>. Enter <b>only your own team\'s portal</b>, and only when your lecturer tells you in class.'],
+['📊','Your progress','Tap <b>📜 Journal</b> (top) to see stars and codes. Your XP is shared with the Vocabulary Drill. See everything in <b>My Dashboard</b> on the menu.<br><br>Ready? Go talk to Mira! 👇']];
+ let i=0;const show=()=>{const t=T[i];openM(`<div class="card" style="text-align:center;margin-top:8vh"><div class="mut">Tutorial · ${i+1} / ${T.length}</div><div style="font-size:60px;margin:10px 0">${t[0]}</div><h2>${t[1]}</h2><p style="line-height:1.6">${t[2]}</p><div class="bar"><i style="width:${(i+1)/T.length*100}%"></i></div><div class="row" style="margin-top:10px"><button id="tb" ${i?'':'disabled'}>← Back</button><button class="pri" id="tn">${i===T.length-1?'Start exploring ▸':'Next ▸'}</button></div><button id="tsk" style="margin-top:8px;background:none;border:0;color:#a59fc4">Skip tutorial</button></div>`);
+  $('#tb').onclick=()=>{i--;show()};$('#tn').onclick=()=>{if(i===T.length-1){closeM();after&&after()}else{i++;show()}};$('#tsk').onclick=()=>{closeM();after&&after()}};show()}
+function afterName(){const go=()=>{if(!ld('r1seen',0)){sv('r1seen',1);P.x=17.5;P.y=22.6;interact()}};if(!ld('r1tut',0)){sv('r1tut',1);tutorial(go)}else go()}
+setTimeout(()=>{if(!S.name)say('Mira the Guide',['Welcome, traveler! Before we begin, tell me your name.'],[['OK',()=>{closeDlg();nameForm()},1]]);else afterName()},400);
+</script></body></html>

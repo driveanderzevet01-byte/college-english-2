@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My Holiday Graph – College English 2</title>
+<script src="../config.js"></script>
+<style>
+:root{--bg:#0b0a12;--card:#17142a;--card2:#221d3d;--line:#4a3f7a;--acc:#9b7bff;--acc2:#c9b8ff;--txt:#ece8ff;--mut:#a59fc4;--ok:#3ecf8e;--bad:#ff6b7a;--gold:#ffc857}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% -10%,#2a1f55,#0b0a12 55%);color:var(--txt);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.wrap{max-width:820px;margin:0 auto;padding:14px 14px 70px}a{color:var(--acc2)}h1{font-size:22px;margin:6px 0}h2{font-size:17px;margin:0 0 10px;color:var(--acc2)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:10px 0;line-height:1.55}
+.mut{color:var(--mut);font-size:13px}.steps{display:flex;gap:4px;margin:8px 0}.steps i{flex:1;height:6px;border-radius:9px;background:var(--card2)}.steps i.on{background:var(--acc)}.steps i.ok{background:var(--ok)}
+button{font:inherit;color:var(--txt);background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px 14px;cursor:pointer}button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}button:disabled{opacity:.4}
+input,select,textarea{width:100%;background:#0f0d1c;color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:10px;font:15px system-ui}
+textarea{min-height:240px;line-height:1.6;resize:vertical}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{flex:1}
+.ideas{display:flex;flex-wrap:wrap;gap:6px}.ideas button{font-size:13px;padding:6px 10px;flex:none}
+.dr{display:grid;grid-template-columns:1fr 110px 34px;gap:6px;margin-bottom:6px}.dr button{padding:6px}
+canvas{width:100%;background:#fff;border-radius:12px;display:block}
+.ck{font-size:14px}.ck.on{color:var(--ok)}.warn{color:var(--gold);font-size:14px}
+.timer{font-weight:800;color:var(--gold)}.prompt{background:#0f0d1c;border:1px dashed var(--acc);border-radius:10px;padding:10px;font:13px/1.5 ui-monospace,Consolas,monospace;white-space:pre-wrap;max-height:220px;overflow:auto;-webkit-user-select:text;user-select:text}
+.toast{position:fixed;left:50%;top:14px;transform:translateX(-50%);background:var(--card2);border:1px solid var(--gold);color:var(--gold);padding:8px 14px;border-radius:999px;z-index:9;font-weight:700}
+</style></head><body><div class="wrap" id="app"></div>
+<script>
+/* ===== Lecturer settings ===== */
+const PART_B_CODE='GRAPHB';            // tell students this code when Part B (final task) starts
+const QUESTIONNAIRE_URL='';            // optional: paste your volition questionnaire (Google Form) link here
+const WRITE_MIN=20;                    // minutes for Draft 1 and the final task
+const AI_PROMPT=`You are an IELTS examiner. Below is the data of a graph and a description of it written by an EFL university student (IELTS Academic Writing Task 1 style).
+Give feedback using the 4 IELTS criteria: Task Achievement, Coherence and Cohesion, Lexical Resource, Grammatical Range and Accuracy.
+For EACH criterion:
+1) give an estimated band (0–9),
+2) list up to 3 specific problems, quoting the student's exact words,
+3) explain briefly how to fix each problem.
+Do NOT rewrite the whole text. Use simple English.
+
+GRAPH DATA:
+{{GRAPH}}
+
+STUDENT TEXT:
+{{TEXT}}`;
+/* ============================= */
+const API=window.CE2_API||'',$=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ld=(k,d)=>{try{const v=localStorage.getItem('ce2vd_'+k);return v?JSON.parse(v):d}catch(e){return d}},sv=(k,v)=>{try{localStorage.setItem('ce2vd_'+k,JSON.stringify(v))}catch(e){}};
+let S=ld('state',{name:''}),G=ld('graph',{step:0});const saveG=()=>sv('graph',G);
+const wc=t=>(String(t).trim().match(/[A-Za-z’'-]+/g)||[]).length;
+function toast(t){const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),2200)}
+document.addEventListener('paste',e=>{if(e.target.dataset.nopaste){e.preventDefault();toast('✋ Pasting is off – type your own text')}});
+document.addEventListener('drop',e=>{if(e.target.dataset&&e.target.dataset.nopaste)e.preventDefault()});
+const IDEAS=['Times I went out with friends (per week)','Hours I slept (per day / week)','Money I spent on snacks (Rp, per week)','Times I ate pork / chicken / fish','Hours on TikTok / Instagram / YouTube','Cups of coffee or bubble tea','Times I helped at home','Kilometres I travelled','Movies or episodes I watched','Hours I studied English','Times I exercised','Photos I took per week','Messages in my family group','Hours of gaming','Meals I cooked myself','How I spent my holiday money (%)','Places I visited (per week)','Times I woke up before 7 a.m.','Books / pages I read','My mood each week (1–10)'];
+async function send(stage,data){if(!API)return false;try{const r=await fetch(API,{method:'POST',body:JSON.stringify({a:'graph',name:S.name,stage,data})});const d=await r.json();return !!d.ok}catch(e){return false}}
+/* ===== graph drawing ===== */
+const COLS=['#6c4cff','#ff8a3d','#1fb68a','#e8476b','#2f8ce8','#f2b705','#8f5bd6','#4aa6a6','#c25b9e','#7a8c2e'];
+function draw(cv,g){const W=900,H=560,x=cv.getContext('2d');cv.width=W;cv.height=H;x.fillStyle='#fff';x.fillRect(0,0,W,H);x.fillStyle='#1d1b2e';x.textAlign='center';x.font='bold 26px system-ui';x.fillText(g.title||'(title)',W/2,40);
+ const rows=(g.rows||[]).filter(r=>r.l!==''&&r.v!=='').map(r=>({l:r.l,v:+r.v}));if(!rows.length)return;
+ if(g.type==='pie'){const tot=rows.reduce((a,r)=>a+Math.max(0,r.v),0)||1;let a0=-Math.PI/2;const cx=330,cy=300,R=200;rows.forEach((r,i)=>{const a=Math.max(0,r.v)/tot*Math.PI*2;x.fillStyle=COLS[i%10];x.beginPath();x.moveTo(cx,cy);x.arc(cx,cy,R,a0,a0+a);x.fill();const m=a0+a/2;if(a>0.25){x.fillStyle='#fff';x.font='bold 18px system-ui';x.fillText(Math.round(r.v/tot*100)+'%',cx+Math.cos(m)*R*.62,cy+Math.sin(m)*R*.62+6)}a0+=a});
+  x.textAlign='left';x.font='18px system-ui';rows.forEach((r,i)=>{x.fillStyle=COLS[i%10];x.fillRect(580,120+i*36,22,22);x.fillStyle='#1d1b2e';x.fillText(r.l+' ('+r.v+(g.unit?' '+g.unit:'')+')',612,138+i*36)});return}
+ const L=90,T=80,Rr=W-30,B=H-90,max=Math.max(...rows.map(r=>r.v),0)*1.15||1;const step=Math.pow(10,Math.floor(Math.log10(max)))/(max/Math.pow(10,Math.floor(Math.log10(max)))>5?1:2);
+ x.strokeStyle='#e5e3ef';x.fillStyle='#55526b';x.font='15px system-ui';x.textAlign='right';for(let v=0;v<=max;v+=step){const y=B-(v/max)*(B-T);x.beginPath();x.moveTo(L,y);x.lineTo(Rr,y);x.stroke();x.fillText(+v.toFixed(2),L-8,y+5)}
+ x.strokeStyle='#1d1b2e';x.lineWidth=2;x.beginPath();x.moveTo(L,T-10);x.lineTo(L,B);x.lineTo(Rr,B);x.stroke();
+ const n=rows.length,sw=(Rr-L)/n;x.textAlign='center';x.font='15px system-ui';
+ rows.forEach((r,i)=>{const cxp=L+sw*i+sw/2,y=B-(r.v/max)*(B-T);x.fillStyle='#1d1b2e';x.fillText(r.l,cxp,B+24);
+  if(g.type==='bar'){x.fillStyle=COLS[0];x.fillRect(cxp-sw*.3,y,sw*.6,B-y);x.fillStyle='#1d1b2e';x.font='bold 15px system-ui';x.fillText(r.v,cxp,y-8);x.font='15px system-ui'}});
+ if(g.type==='line'){x.strokeStyle=COLS[0];x.lineWidth=4;x.beginPath();rows.forEach((r,i)=>{const cxp=L+sw*i+sw/2,y=B-(r.v/max)*(B-T);i?x.lineTo(cxp,y):x.moveTo(cxp,y)});x.stroke();rows.forEach((r,i)=>{const cxp=L+sw*i+sw/2,y=B-(r.v/max)*(B-T);x.fillStyle=COLS[0];x.beginPath();x.arc(cxp,y,6,0,7);x.fill();x.fillStyle='#1d1b2e';x.font='bold 15px system-ui';x.fillText(r.v,cxp,y-12);x.font='15px system-ui'})}
+ x.font='bold 16px system-ui';x.fillText(g.xl||'',(L+Rr)/2,H-30);x.save();x.translate(26,(T+B)/2);x.rotate(-Math.PI/2);x.fillText((g.yl||'')+(g.unit?' ('+g.unit+')':''),0,0);x.restore()}
+const gText=g=>`Title: ${g.title}\nType: ${g.type} chart\n${g.type!=='pie'?'X-axis: '+g.xl+'\nY-axis: '+g.yl+(g.unit?' ('+g.unit+')':'')+'\n':''}Data: ${g.rows.filter(r=>r.l!=='').map(r=>r.l+' = '+r.v+(g.unit?' '+g.unit:'')).join('; ')}`;
+/* ===== screens ===== */
+const STEPS=['Your graph','Draft 1','GenAI feedback','Draft 2','Reflection'];
+function shell(title,body,k){$('#app').innerHTML=`<div class="row" style="justify-content:space-between"><a href="../index.html" style="flex:none">← Menu</a><span class="mut" style="flex:none">${esc(S.name)}</span></div><h1>📊 My Holiday Graph</h1><div class="steps">${STEPS.map((s,i)=>`<i class="${i<k?'ok':i===k?'on':''}"></i>`).join('')}</div><div class="mut">${k<5?'Part A · Step '+(k+1)+' of 5 · '+STEPS[k]:title}</div>${body}`;scrollTo(0,0)}
+function start(){if(!S.name){$('#app').innerHTML=`<div class="card"><h2>Your full name</h2><p class="mut">Use the same name as in the Vocabulary Drill.</p><input id="nm" maxlength="60"><button class="pri" style="margin-top:10px;width:100%" id="sv">Save</button></div>`;$('#sv').onclick=()=>{const v=$('#nm').value.trim();if(v.length>2){S.name=v;sv('state',S);start()}};return}
+ if(G.step===0&&!G.consentAsked)return consent();[graphStep,d1,ai,d2,refl,partB,finalW,done][Math.min(G.step,7)]()}
+function consent(){shell('',`<div class="card"><h2>Before we start</h2><p>Today you will make a graph about <b>your own holiday</b>, then describe it in English.</p><p class="mut">Your lecturer may use your anonymous writing in a research study about learning to write with feedback. Your grade does not depend on your answer.</p>${QUESTIONNAIRE_URL?`<p>First, please fill in this short questionnaire: <a href="${QUESTIONNAIRE_URL}" target="_blank">open questionnaire ↗</a></p>`:''}<label class="row" style="justify-content:flex-start;gap:8px"><input type="checkbox" id="cs" style="width:auto;flex:none"> <span>I agree that my anonymous texts can be used for research.</span></label><button class="pri" style="width:100%;margin-top:12px" id="go">Start ▸</button></div>`,0);
+ $('#go').onclick=()=>{G.consent=$('#cs').checked;G.consentAsked=1;saveG();send('consent',{consent:G.consent});start()}}
+function maker(key,lockType,next){const g=G[key]||(G[key]={title:'',type:lockType||'bar',xl:'',yl:'',unit:'',rows:[{l:'',v:''},{l:'',v:''},{l:'',v:''},{l:'',v:''}]});
+ const body=`<div class="card"><h2>1 · Choose a topic about YOUR holiday</h2><div class="ideas">${IDEAS.map(t=>`<button data-i="${esc(t)}">${esc(t)}</button>`).join('')}</div><p class="mut">Or invent your own! Use your real (or honest guess) numbers.</p>
+ <input id="gt" placeholder="Graph title, e.g. Number of times I went out per week" value="${esc(g.title)}"></div>
+ <div class="card"><h2>2 · Graph type</h2><select id="ty" ${lockType?'disabled':''}><option value="bar">Bar chart</option><option value="line">Line graph (change over time)</option><option value="pie">Pie chart (parts of a whole, %)</option></select>${lockType?'<div class="mut">Same type as your first graph.</div>':''}
+ <div class="row" style="margin-top:8px" id="axes"><input id="xl" placeholder="X-axis label, e.g. Week" value="${esc(g.xl)}"><input id="yl" placeholder="Y-axis label, e.g. Times" value="${esc(g.yl)}"><input id="un" placeholder="Unit (optional): hours, Rp…" value="${esc(g.unit)}"></div></div>
+ <div class="card"><h2>3 · Your data (at least 4)</h2><div id="rows"></div><button id="add">+ Add row</button></div>
+ <div class="card"><h2>Preview</h2><canvas id="cv"></canvas><div id="chk" style="margin-top:8px"></div></div>
+ <div class="row"><button id="dl">⬇ Save image</button><button class="pri" id="ok">Use this graph ▸</button></div>`;
+ return {body,init:()=>{$('#ty').value=g.type;const rr=()=>{$('#rows').innerHTML=g.rows.map((r,i)=>`<div class="dr"><input data-r="${i}" data-f="l" placeholder="${g.type==='pie'?'Category':'Label, e.g. Week '+(i+1)}" value="${esc(r.l)}"><input data-r="${i}" data-f="v" type="number" inputmode="decimal" placeholder="Number" value="${esc(r.v)}"><button data-del="${i}">✕</button></div>`).join('');
+   document.querySelectorAll('[data-r]').forEach(e=>e.oninput=()=>{g.rows[+e.dataset.r][e.dataset.f]=e.value;up()});document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{if(g.rows.length>2){g.rows.splice(+b.dataset.del,1);rr();up()}})};
+  const up=()=>{g.title=$('#gt').value;g.type=$('#ty').value;g.xl=$('#xl').value;g.yl=$('#yl').value;g.unit=$('#un').value;$('#axes').style.display=g.type==='pie'?'none':'';saveG();draw($('#cv'),g);
+   const rows=g.rows.filter(r=>r.l!==''&&r.v!=='');const vals=rows.map(r=>+r.v);const c=[[g.title.trim().length>5,'A clear title'],[rows.length>=4,'At least 4 data points ('+rows.length+')'],[new Set(vals).size>=3,'Different values (something to compare)'],[g.type==='pie'||(g.xl.trim()&&g.yl.trim()),'Axis labels']];
+   $('#chk').innerHTML=c.map(([o,l])=>`<div class="ck ${o?'on':''}">${o?'✅':'⬜'} ${l}</div>`).join('');$('#ok').disabled=!c.every(z=>z[0])};
+  rr();up();['gt','ty','xl','yl','un'].forEach(id=>$('#'+id).oninput=$('#'+id).onchange=up);
+  document.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{$('#gt').value=b.dataset.i;up()});$('#add').onclick=()=>{if(g.rows.length<10){g.rows.push({l:'',v:''});rr();up()}};
+  $('#dl').onclick=()=>{const a=document.createElement('a');a.href=$('#cv').toDataURL('image/png');a.download='my-graph.png';a.click()};
+  $('#ok').onclick=()=>{g.rows=g.rows.filter(r=>r.l!==''&&r.v!=='');saveG();next()}}}}
+function graphStep(){const m=maker('ga',null,()=>{G.step=1;saveG();send('graphA',{graph:G.ga,text:gText(G.ga)});start()});shell('',m.body,0);m.init()}
+function writer(cfg){const T0=cfg.t0||(cfg.t0=Date.now());shell(cfg.title,`<div class="card"><h2>${cfg.h}</h2><p>${cfg.task}</p><canvas id="cv"></canvas></div>${cfg.extra||''}<div class="row" style="margin:6px 0"><span class="mut" id="wc" style="flex:none">0 words</span><span style="flex:1"></span>${cfg.min?'<span class="timer" id="tm" style="flex:none"></span>':''}</div><textarea id="ta" data-nopaste="1" spellcheck="false" autocorrect="off" autocomplete="off" placeholder="Type here… (pasting is disabled)">${esc(cfg.value||'')}</textarea><div class="warn" id="wn"></div><button class="pri" style="width:100%;margin-top:8px" id="sb">Submit ▸</button>`,cfg.k);
+ draw($('#cv'),cfg.graph);const ta=$('#ta');const up=()=>{$('#wc').textContent=wc(ta.value)+' words';cfg.save(ta.value)};ta.oninput=up;up();
+ if(cfg.min){clearInterval(window._t);window._t=setInterval(()=>{const l=Math.max(0,cfg.min*60-Math.floor((Date.now()-cfg.startAt)/1000));$('#tm').textContent='⏱ '+Math.floor(l/60)+':'+String(l%60).padStart(2,'0');if(l===0){$('#wn').textContent='⏰ Time is up – please submit now.'}},500)}
+ $('#sb').onclick=async()=>{if(wc(ta.value)<30){toast('Write at least 30 words');return}clearInterval(window._t);$('#sb').disabled=true;await cfg.submit(ta.value,Math.round((Date.now()-cfg.startAt)/1000))}}
+function d1(){G.d1t0=G.d1t0||Date.now();saveG();writer({k:1,h:'Draft 1',task:`Describe your graph in English. Summarise the information by selecting and reporting the main features, and make comparisons where relevant. Write at least 150 words. You have ${WRITE_MIN} minutes. Do not use AI, translators or other help.`,graph:G.ga,value:G.d1||'',min:WRITE_MIN,startAt:G.d1t0,save:v=>{G.d1=v;saveG()},
+ submit:async(v,sec)=>{G.d1=v;G.d1sec=sec;G.step=2;saveG();await send('draft1',{text:v,words:wc(v),seconds:sec});start()}})}
+function ai(){const p=AI_PROMPT.replace('{{GRAPH}}',gText(G.ga)).replace('{{TEXT}}',G.d1);shell('',`<div class="card"><h2>Get GenAI feedback</h2><ol style="margin:0;padding-left:20px"><li>Tap <b>Copy prompt</b>.</li><li>Open a GenAI chatbot (e.g. ChatGPT or Gemini) and paste it.</li><li>Copy the WHOLE feedback and paste it in the box below.</li></ol><p class="mut">Use the prompt exactly as it is. Do not ask the AI to rewrite your text.</p><div class="prompt" id="pr">${esc(p)}</div><div class="row" style="margin-top:8px"><button class="pri" id="cp">📋 Copy prompt</button><a href="https://chatgpt.com/" target="_blank" style="flex:1"><button style="width:100%">Open ChatGPT ↗</button></a><a href="https://gemini.google.com/" target="_blank" style="flex:1"><button style="width:100%">Open Gemini ↗</button></a></div></div>
+ <div class="card"><h2>Paste the AI feedback here</h2><textarea id="fb" placeholder="Paste the full feedback…">${esc(G.fb||'')}</textarea><button class="pri" style="width:100%;margin-top:8px" id="sb">Next: revise ▸</button></div>`,2);
+ $('#cp').onclick=()=>{navigator.clipboard.writeText(p).then(()=>toast('✅ Copied!'),()=>{const r=document.createRange();r.selectNodeContents($('#pr'));const s=getSelection();s.removeAllRanges();s.addRange(r);toast('Selected – now copy it')})};
+ $('#fb').oninput=()=>{G.fb=$('#fb').value;saveG()};$('#sb').onclick=async()=>{if(wc(G.fb||'')<30){toast('Paste the full AI feedback first');return}G.step=3;G.d2t0=Date.now();saveG();await send('feedback',{text:G.fb});start()}}
+function d2(){writer({k:3,h:'Draft 2 · Revise your text',task:'Read the GenAI feedback and revise YOUR text. You decide which suggestions to use. Type your changes yourself (pasting is disabled).',graph:G.ga,value:G.d2!=null?G.d2:G.d1,startAt:G.d2t0||Date.now(),
+ extra:`<details class="card"><summary><b>Show the AI feedback</b></summary><div class="prompt" style="max-height:300px">${esc(G.fb||'')}</div></details>`,save:v=>{G.d2=v;saveG()},
+ submit:async(v,sec)=>{G.d2=v;G.d2sec=sec;G.step=4;saveG();await send('draft2',{text:v,words:wc(v),seconds:sec});start()}})}
+const RQ=['Which feedback points did you use in Draft 2? Why did you choose them?','Which feedback points did you NOT use? Why not?','While revising, what was difficult or frustrating? What did you do to keep going?','Did anything distract you (phone, noise, tiredness…)? How did you manage it?','How much effort did you put into revising (1–10)? Explain.'];
+function refl(){shell('',`<div class="card"><h2>Reflection</h2><p class="mut">Answer honestly in English or Indonesian. There are no right or wrong answers.</p>${RQ.map((q,i)=>`<p><b>${i+1}. ${q}</b></p><textarea id="r${i}" style="min-height:90px">${esc((G.rf||[])[i]||'')}</textarea>`).join('')}<button class="pri" style="width:100%;margin-top:10px" id="sb">Finish Part A ▸</button></div>`,4);
+ RQ.forEach((_,i)=>$('#r'+i).oninput=()=>{G.rf=RQ.map((_,k)=>$('#r'+k).value);saveG()});
+ $('#sb').onclick=async()=>{G.rf=RQ.map((_,k)=>$('#r'+k).value);if(G.rf.some(x=>x.trim().length<3)){toast('Please answer all questions');return}G.step=5;saveG();await send('reflection',{answers:G.rf});start()}}
+function partB(){shell('Part B',`<div class="card" style="text-align:center"><div style="font-size:52px">✅</div><h2>Part A complete!</h2><p>Thank you. Part B (a new graph and a final writing task) happens in a few days.</p><p class="mut">When your lecturer gives you the Part B code, type it here.</p><input id="pc" placeholder="Part B code" style="max-width:260px;text-align:center"><button class="pri" style="margin-top:10px" id="go">Unlock Part B</button></div>`,5);
+ $('#go').onclick=()=>{if($('#pc').value.trim().toUpperCase()===PART_B_CODE){G.step=6;saveG();start()}else toast('Wrong code')}}
+function finalW(){if(!G.gbDone){const m=maker('gb',G.ga.type,()=>{G.gbDone=1;G.ft0=Date.now();saveG();send('graphB',{graph:G.gb,text:gText(G.gb)});start()});shell('Part B · Step 1 of 2 · Your new graph',`<div class="card"><b>Part B.</b> Make a NEW graph about a DIFFERENT topic from your holiday (same graph type).</div>`+m.body,5);m.init();return}
+ writer({k:5,title:'Part B · Step 2 of 2 · Final task',h:'Final task',task:`Describe your new graph. Summarise the main features and make comparisons where relevant. At least 150 words, ${WRITE_MIN} minutes. No AI, no translator, no notes.`,graph:G.gb,value:G.fin||'',min:WRITE_MIN,startAt:G.ft0,save:v=>{G.fin=v;saveG()},
+ submit:async(v,sec)=>{G.fin=v;G.fsec=sec;G.step=7;saveG();await send('final',{text:v,words:wc(v),seconds:sec});start()}})}
+function done(){shell('All done',`<div class="card" style="text-align:center"><div style="font-size:52px">🎉</div><h2>All tasks complete!</h2><p>Thank you for your hard work, ${esc(S.name.split(' ')[0])}.</p>${API?'':'<p class="warn">Your lecturer has not connected the online database. Please download your work:</p>'}<button id="dl">⬇ Download all my texts (.txt)</button></div>`,5);
+ $('#dl').onclick=()=>{const t=[`Name: ${S.name}`,'== GRAPH A ==',gText(G.ga),'== DRAFT 1 ==',G.d1,'== AI FEEDBACK ==',G.fb,'== DRAFT 2 ==',G.d2,'== REFLECTION ==',...(G.rf||[]).map((a,i)=>RQ[i]+'\n'+a),'== GRAPH B ==',G.gb?gText(G.gb):'','== FINAL ==',G.fin||''].join('\n\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/plain'}));a.download='my-graph-writing.txt';a.click()}}
+start();
+</script></body></html>

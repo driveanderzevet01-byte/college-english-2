@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lecturer Dashboard – College English 2</title>
+<script src="../config.js"></script>
+<style>
+:root{--bg:#0b0a12;--card:#17142a;--card2:#221d3d;--line:#4a3f7a;--acc:#9b7bff;--acc2:#c9b8ff;--txt:#ece8ff;--mut:#a59fc4;--ok:#3ecf8e;--bad:#ff6b7a;--gold:#ffc857}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.wrap{max-width:1300px;margin:0 auto;padding:14px}h1{font-size:20px;margin:0 0 8px}h2{font-size:15px;margin:0 0 8px;color:var(--acc2)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin-bottom:10px}
+input,textarea,select{width:100%;background:#0f0d1c;color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:9px;font:14px system-ui;margin-bottom:6px}
+button{font:inherit;font-size:14px;color:var(--txt);background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:8px 11px;cursor:pointer}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}button.bad{border-color:var(--bad)}
+.rooms{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+.room{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;font-size:13px}
+.room b.t{font-size:15px}.room .ms{max-height:170px;overflow:auto;margin-top:6px}.room .ms div{padding:3px 0;border-bottom:1px solid #221d3d}
+.sub{background:#2a2312;border-left:3px solid var(--gold);padding:8px;border-radius:8px;margin-bottom:6px;font-size:14px}
+.grid2{display:grid;grid-template-columns:2fr 1fr;gap:10px}@media(max-width:900px){.grid2{grid-template-columns:1fr}}
+.sc{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #221d3d}
+.mut{color:var(--mut);font-size:12px}.row{display:flex;gap:6px;flex-wrap:wrap}
+.tb{width:100%;border-collapse:collapse;font-size:13px}.tb th,.tb td{padding:7px 6px;border-bottom:1px solid #221d3d;text-align:left;white-space:nowrap}.tb th{cursor:pointer;color:var(--acc2)}.tb tr:hover td{background:#1d1936}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:10px}.sum div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px}.sum b{display:block;font-size:22px;color:var(--gold)}
+.dg{display:grid;grid-template-columns:repeat(20,1fr);gap:3px;margin-top:8px}.dg span{font-size:10px;text-align:center;padding:4px 0;border-radius:4px;background:#221d3d;color:#a59fc4}.dg .a{background:#1f4a3c;color:#bff5dc}.dg .b{background:#4a4220;color:#ffe9a8}.dg .c{background:#4a2030;color:#ffc3cc}
+</style></head><body><div class="wrap" id="app"></div>
+<script>
+const API=window.CE2_API||'',$=s=>document.querySelector(s);const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const TEAMS=['Merapi','Rinjani','Bromo','Semeru','Kerinci','Tambora','Krakatau','Agung','Lawu','Ijen','Sinabung'];
+let PIN=sessionStorage.getItem('ce2pin')||'',D=null,timer=null;
+if(!API)$('#app').innerHTML='<h1>Lecturer dashboard</h1><p>Paste your Apps Script URL into <b>config.js</b> first.</p>';
+else if(!PIN)login();else start();
+function login(){$('#app').innerHTML=`<div class="card" style="max-width:360px;margin:40px auto"><h1>🔑 Lecturer PIN</h1><input id="pin" type="password"><button class="pri" style="width:100%" onclick="PIN=$('#pin').value;sessionStorage.setItem('ce2pin',PIN);start()">Open dashboard</button></div>`}
+async function T(op,extra){const r=await fetch(API,{method:'POST',body:JSON.stringify({a:'t',pin:PIN,op,...extra})});const d=await r.json();if(d.err==='pin'){sessionStorage.removeItem('ce2pin');alert('Wrong PIN');location.reload()}refresh();return d}
+function start(){$('#app').innerHTML=`<div class="row" style="align-items:center"><h1 style="flex:1">🧙 Lecturer dashboard · College English 2</h1><button id="tbR" class="pri" onclick="tab('r')">🌀 Rooms</button><button id="tbS" onclick="tab('s')">📊 Students</button><a href="../quest/index.html" target="_blank"><button>🗺️ Quest Map</button></a></div><div id="vS" style="display:none"></div><div id="vR">
+ <div class="ctl"><div class="card"><h2>📣 Broadcast to all rooms</h2><input id="bc" placeholder="e.g. 2 minutes left!"><div class="row"><button class="pri" onclick="T('broadcast',{text:$('#bc').value})">Send</button><button onclick="$('#bc').value='';T('broadcast',{text:''})">Clear</button></div></div>
+ <div class="card"><h2>📌 Pinned task</h2><select id="tr"><option value="">All rooms</option>${TEAMS.map(t=>`<option>${t}</option>`).join('')}</select><textarea id="tt" rows="2" placeholder="e.g. Discuss: Should homework be banned? Each member posts an opinion, replies to one teammate, then submit the best post."></textarea><div class="row"><button class="pri" onclick="T('task',{room:$('#tr').value,text:$('#tt').value})">Pin task</button><button onclick="T('task',{room:$('#tr').value,text:''})">Remove</button></div></div>
+ <div class="card"><h2>⚙️ Control</h2><div class="row"><button id="lk" onclick="T('lock',{on:!(D&&D.state.locked)})">🔒 Pause chat</button><button onclick="T('round')">🔄 Next round (rotate roles)</button><button class="bad" onclick="if(confirm('Reset all team scores?'))T('resetScores')">Reset scores</button><button class="bad" onclick="if(confirm('Clear all chats and submissions?'))T('clear')">Clear chats</button></div><div class="mut" id="info" style="margin-top:6px"></div></div></div>
+ <div class="grid2"><div><h2>🌀 Rooms (live)</h2><div class="rooms" id="rooms"></div></div><div><div class="card" style="margin-bottom:10px"><h2>🏆 Scores</h2><div id="sc"></div></div><div class="card"><h2>🏁 Team submissions</h2><div id="subs"></div></div></div></div></div>`;
+ refresh();timer=setInterval(refresh,4000)}
+async function refresh(){try{const r=await fetch(API+'?a=all&pin='+encodeURIComponent(PIN));D=await r.json();if(D.err==='pin'){sessionStorage.removeItem('ce2pin');location.reload();return}draw()}catch(e){}}
+function draw(){const s=D.state;$('#lk').textContent=s.locked?'🔓 Resume chat':'🔒 Pause chat';$('#info').textContent='Round '+(s.round||1)+(s.locked?' · chat PAUSED':'');
+ $('#rooms').innerHTML=TEAMS.map(t=>{const R=D.rooms[t],posted=new Set(R.msgs.map(m=>m.name)),silent=R.members.filter(n=>!posted.has(n));return `<div class="room"><b class="t">🌀 ${t}</b> <span class="mut">👥 ${R.members.length} · ⭐ ${s.scores[t]||0}</span>${silent.length?`<div class="mut" style="color:#ffc857">Not posted: ${silent.map(esc).join(', ')}</div>`:''}<div class="ms">${R.msgs.map(m=>`<div>${m.kind==='submit'?'🏁 ':''}<b>${esc(m.name.split(' ')[0])}:</b> ${esc(m.text)}</div>`).join('')||'<span class="mut">no messages</span>'}</div></div>`}).join('');
+ $('#sc').innerHTML=TEAMS.map(t=>[t,s.scores[t]||0]).sort((a,b)=>b[1]-a[1]).map(([t,p])=>`<div class="sc"><span>${t}</span><span><b>${p}</b> <button onclick="T('score',{room:'${t}',pts:1})">+1</button> <button onclick="T('score',{room:'${t}',pts:-1})">−1</button></span></div>`).join('');
+ $('#subs').innerHTML=(s.subs||[]).slice().reverse().map(x=>`<div class="sub"><b>${esc(x.room)}</b> · ${esc(x.name)}<br>${esc(x.text)}<div class="row" style="margin-top:4px">${[1,2,3].map(p=>`<button onclick="T('score',{room:'${x.room}',pts:${p}})">+${p}</button>`).join('')}</div></div>`).join('')||'<span class="mut">No submissions yet.</span>'}
+
+let ST=[],sortK='name',sortD=1;
+function tab(t){$('#vR').style.display=t==='r'?'':'none';$('#vS').style.display=t==='s'?'':'none';$('#tbR').className=t==='r'?'pri':'';$('#tbS').className=t==='s'?'pri':'';if(t==='s')loadS()}
+async function loadS(){$('#vS').innerHTML='<p class="mut">Loading…</p>';try{const r=await fetch(API+'?a=students&pin='+encodeURIComponent(PIN));const d=await r.json();ST=d.students||[];drawS()}catch(e){$('#vS').innerHTML='<p>Could not load.</p>'}}
+const cefr=b=>b>=6?'C2':b>=5?'C1':b>=4?'B2':b>=3?'B1':b>=2?'A2':b>0?'A1':'';
+const avg=a=>{a=a.filter(x=>x>0);return a.length?(a.reduce((p,c)=>p+c,0)/a.length):0};
+function drawS(){const q=($('#sq')&&$('#sq').value||'').toLowerCase();const day=864e5,now=Date.now();
+ const rows=ST.filter(p=>!q||String(p.name).toLowerCase().includes(q)).map(p=>({...p,stars:['wq','lq','rq'].reduce((n,k)=>n+Object.values(p[k]||{}).reduce((a,b)=>a+b,0),0),lt:new Date(p.last).getTime()||0}));
+ rows.sort((a,b)=>(a[sortK]>b[sortK]?1:a[sortK]<b[sortK]?-1:0)*sortD);
+ const H=[['name','Student'],['lt','Last active'],['days','Vocab days'],['avg','Vocab %'],['bosses','Boss quizzes'],['bossAvg','Boss %'],['W','Writing'],['L','Listening'],['R','Reading'],['stars','Dungeon ★'],['xp','XP'],['streak','Streak'],['mist','Mistakes']];
+ $('#vS').innerHTML=`<div class="sum"><div><b>${ST.length}</b>students synced</div><div><b>${ST.filter(p=>now-new Date(p.last)<day).length}</b>active last 24h</div><div><b>${Math.round(avg(ST.map(p=>p.avg)))}%</b>avg vocab score</div><div><b>${avg(ST.map(p=>p.days)).toFixed(1)}</b>avg vocab days</div><div><b>${avg(ST.map(p=>p.W))?avg(ST.map(p=>p.W)).toFixed(1):'–'}</b>avg Writing band</div><div><b>${avg(ST.map(p=>p.L))?avg(ST.map(p=>p.L)).toFixed(1):'–'}</b>avg Listening band</div><div><b>${avg(ST.map(p=>p.R))?avg(ST.map(p=>p.R)).toFixed(1):'–'}</b>avg Reading band</div></div>
+ <div class="card" style="margin-bottom:10px"><h2>📅 Vocabulary drill · class progress by day</h2><div class="dg">${Array.from({length:40},(_,k)=>{const sc=ST.map(p=>(p.done||{})[k+1]).filter(v=>v!=null);const a=sc.filter(v=>v>0);const av=a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length):null;return `<span class="${av==null?'':av>=45?'a':av>=35?'b':'c'}" title="Day ${k+1}: ${sc.length} done${av!=null?', avg '+av+'/50':''}">${k+1}<br><b>${sc.length}</b></span>`}).join('')}</div><div class="mut" style="margin-top:6px">Big number = students who finished that day · colour = class average (🟩45+ 🟨35–44 🟥&lt;35). Hover for details.</div></div>
+ <div class="row" style="margin-bottom:8px"><input id="sq" placeholder="Search name…" style="max-width:260px;margin:0" value="${esc(q)}"><button onclick="loadS()">🔄 Refresh</button><span class="mut" style="align-self:center">All data is also in the Google Sheet → tab "Students". Click a column to sort, a row for details.</span></div>
+ <div class="card" style="overflow:auto"><table class="tb"><tr>${H.map(([k,l])=>`<th onclick="sortK='${k}';sortD=sortK==='${k}'?-sortD:1;drawS()">${l}</th>`).join('')}</tr>${rows.map((p,i)=>`<tr onclick="det(${ST.indexOf(ST.find(x=>x.name===p.name))})"><td><b>${esc(p.name)}</b></td><td>${p.lt?new Date(p.lt).toLocaleString():''}</td><td>${p.days}/40</td><td>${p.avg}%</td><td>${p.bosses}</td><td>${p.bossAvg}%</td>${['W','L','R'].map(k=>`<td>${p[k]?p[k].toFixed(1)+' '+cefr(p[k]):'–'}</td>`).join('')}<td>${p.stars}</td><td>${p.xp}</td><td>${p.streak}</td><td>${p.mist||0}</td></tr>`).join('')}</table></div><div id="det"></div>`;
+ $('#sq').oninput=()=>{const v=$('#sq').value;drawS();const e=$('#sq');e.focus();e.setSelectionRange(v.length,v.length)}}
+function det(i){const p=ST[i];if(!p)return;const d=p.done||{};$('#det').innerHTML=`<div class="card"><h2>${esc(p.name)}</h2><div class="mut">Badges: ${(p.badges||[]).join(', ')||'none'} · coins ${p.coins||0} · best streak ${p.best||0}</div><div class="dg">${Array.from({length:40},(_,k)=>{const s=d[k+1];return `<span class="${s==null?'':s>=45?'a':s>=35?'b':'c'}" title="${s!=null?s+'/50':''}">${k+1}</span>`}).join('')}</div><div class="mut" style="margin-top:6px">Boss quizzes: ${Object.entries(p.boss||{}).map(([k,v])=>'Day '+k+': '+v+'/20').join(' · ')||'none'}</div></div>`;$('#det').scrollIntoView({behavior:'smooth'})}
+</script></body></html>

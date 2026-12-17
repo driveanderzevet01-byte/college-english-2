@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quest Map – College English 2</title>
+<script src="../config.js"></script>
+<style>
+:root{--card:#17142a;--card2:#221d3d;--line:#4a3f7a;--acc:#9b7bff;--acc2:#c9b8ff;--txt:#ece8ff;--mut:#a59fc4;--ok:#3ecf8e;--gold:#ffc857}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#0b0a12;color:var(--txt);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow:hidden}
+.L{display:grid;grid-template-columns:1fr 300px;height:100vh}
+.main{display:flex;flex-direction:column;padding:16px;gap:12px;min-height:0}
+.map{position:relative;height:30vh;min-height:170px;border-radius:18px;background:radial-gradient(ellipse at 50% 120%,#3b2a6e,#14102a 70%);border:1px solid var(--line);overflow:hidden}
+.map svg{position:absolute;inset:0;width:100%;height:100%}
+.stop{position:absolute;transform:translate(-50%,-50%);text-align:center;font-size:44px;filter:drop-shadow(0 0 12px #9b7bff)}.stop span{display:block;font-size:14px;font-weight:700;color:#fff}
+.stop.done{opacity:.55}.stop.cur{animation:pulse 1.2s infinite}@keyframes pulse{50%{transform:translate(-50%,-50%) scale(1.12)}}
+#hero{position:absolute;font-size:46px;transform:translate(-50%,-100%);transition:left 1.4s ease,top 1.4s ease;z-index:2}
+.ch{flex:1;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px 26px;overflow:auto;min-height:0}
+.ch .k{color:var(--gold);font-weight:800;letter-spacing:.5px}.ch .pr{font-size:clamp(22px,3vw,34px);font-weight:700;margin:10px 0 14px;line-height:1.35}
+.op{display:grid;grid-template-columns:1fr 1fr;gap:12px}.op div{background:var(--card2);border:2px solid var(--line);border-radius:14px;padding:14px 16px;font-size:clamp(18px,2.2vw,26px)}
+.op div b{color:var(--gold);margin-right:8px}.op div.right{border-color:var(--ok);background:#173d33}
+.chunks{display:flex;flex-wrap:wrap;gap:12px}.chunks span{background:#2d2552;border:2px solid var(--acc);border-radius:12px;padding:12px 16px;font-size:clamp(18px,2.2vw,28px)}
+.ans{margin-top:16px;font-size:clamp(20px,2.4vw,30px);color:var(--ok);font-weight:700}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+button{font:inherit;color:var(--txt);background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px 16px;cursor:pointer;font-size:16px}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+.tm{font-size:34px;font-weight:800;color:var(--gold);min-width:80px;text-align:center}
+.side{background:#120f22;border-left:1px solid var(--line);padding:14px;overflow:auto}
+.side h2{margin:0 0 10px;font-size:18px}.t{display:flex;align-items:center;gap:6px;padding:7px 0;border-bottom:1px solid #221d3d}.t .n{flex:1;font-weight:700}.t .p{font-size:22px;font-weight:800;color:var(--gold);min-width:40px;text-align:right}.t button{padding:4px 9px;font-size:13px}
+.t.top .n::before{content:'👑 '}
+.mut{color:var(--mut);font-size:13px}
+</style></head><body><div class="L"><div class="main"><div class="map" id="map"><svg id="svg"></svg><div id="hero">🧑‍🎓</div></div><div class="ch" id="ch"></div>
+<div class="bar"><button onclick="go(-1)">◀ Prev</button><button class="pri" onclick="go(1)">Next ▶</button><button onclick="startT(20)">⏱ 20s</button><button onclick="startT(45)">⏱ 45s</button><div class="tm" id="tm"></div><button onclick="reveal()">👁 Reveal answer</button><span class="mut">Keys: ← → · R reveal · T timer</span></div></div>
+<div class="side"><h2>🏆 Team scores</h2><div id="sc"></div><p class="mut" id="src"></p></div></div>
+<audio id="au"></audio>
+<script>
+const API=window.CE2_API||'',$=s=>document.querySelector(s);const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const TEAMS=['Merapi','Rinjani','Bromo','Semeru','Kerinci','Tambora','Krakatau','Agung','Lawu','Ijen','Sinabung'];
+const A='../listening/audio/';
+const STOPS=[{e:'🏰',n:'Start',x:8,y:70},{e:'✍️',n:'Writing Hall',x:30,y:40},{e:'🎧',n:'Listening Studio',x:52,y:68},{e:'📚',n:'Reading Library',x:73,y:38},{e:'🐉',n:'Boss Gate',x:92,y:62}];
+const Q=[
+{s:0,t:'intro',k:'QUEST BEGINS',p:'Welcome, adventurers! 11 teams, 4 stages, 1 boss. Answer together, write your answer on paper or hold up your A/B/C/D card. The fastest correct team gets bonus points!'},
+{s:1,t:'bas',k:'WRITING HALL · Build a Sentence',ctx:'Where did you put the projector remote?',ans:['I left it','on the desk','next to','the window.']},
+{s:1,t:'bas',k:'WRITING HALL · Build a Sentence',ctx:'Why is Maya so happy today?',ans:['She','has just','received','a scholarship','to study','in Korea.']},
+{s:1,t:'bas',k:'WRITING HALL · Build a Sentence',ctx:'Do you know when the next bus arrives?',ans:["I'm not sure",'when','the next bus','will','arrive.']},
+{s:2,t:'mc',k:'LISTENING STUDIO · Choose a Response',p:'🎧 Listen and choose the best response.',au:[A+'p_cr2.mp3'],o:["By the end of next week.","It's about climate change.","I wrote it at home last night.","Due to the heavy rain."],a:0},
+{s:2,t:'mc',k:'LISTENING STUDIO · Choose a Response',p:'🎧 Listen and choose the best response.',au:[A+'p_cr4.mp3'],o:["Yes, we shall go together.","The train is faster at rush hour.","I drove a train once.","Both of them are vehicles."],a:1},
+{s:2,t:'mc',k:'LISTENING STUDIO · What does she mean?',p:'🎧 Listen to the short dialogue. What does the woman imply?',au:[A+'p_in1_1.mp3',A+'p_in1_2.mp3'],o:["She loved every part of the movie","She did not watch the movie","She did not enjoy the movie much","She wants to buy the music"],a:2},
+{s:3,t:'open',k:'READING LIBRARY · Complete the Words',p:'Students who sl___ less than six hours often find it har___ to concentrate and rem___ new words.',ans:'sleep · harder · remember'},
+{s:3,t:'mc',k:'READING LIBRARY · Daily Life',p:'CAMPUS SHUTTLE: Main Gate → Library every 15 minutes, 7:00–18:00. No service on Sundays.\n\nHow many buses go from the Main Gate to the Library between 8:00 and 9:00?',o:['Two','Three','Four','Fifteen'],a:2},
+{s:3,t:'mc',k:'READING LIBRARY · Vocabulary in context',p:'"Urban farming has grown RAPIDLY over the past twenty years."\n\nRAPIDLY is closest in meaning to…',o:['quietly','quickly','recently','slowly'],a:1},
+{s:4,t:'mc',k:'🐉 BOSS · Inference',p:'"I guess the new schedule might work… if nobody gets sick."\n\nThe speaker feels…',o:['Confident','Doubtful','Angry','Excited'],a:1},
+{s:4,t:'bas',k:'🐉 BOSS · Build a Sentence',ctx:'What did your advisor suggest?',ans:['She suggested','that','I','take','fewer courses','next semester.']},
+{s:4,t:'open',k:'🐉 FINAL BOSS · Team writing',p:'In ONE minute, write ONE sentence with an opinion + a reason:\n"Should freshmen have part-time jobs?"\nBest sentence (correct grammar + clear reason) wins 3 points!',ans:'Model: I believe freshmen should not work more than ten hours a week because their first year is for adapting to university life.'},
+{s:4,t:'intro',k:'🏆 QUEST COMPLETE',p:'Well done, adventurers! Check the scoreboard. 👑 The top team earns the title "Dungeon Masters" this week.'}];
+let i=0,shown=false,tmr=null,ord=[];
+const LETTERS='ABCD';
+function drawMap(){const m=$('#map'),W=m.clientWidth,H=m.clientHeight;let d='';STOPS.forEach((s,k)=>{d+=(k?'L':'M')+(s.x/100*W)+' '+(s.y/100*H)});$('#svg').innerHTML=`<path d="${d}" stroke="#9b7bff" stroke-width="5" stroke-dasharray="10 10" fill="none" opacity=".6"/>`;
+ m.querySelectorAll('.stop').forEach(e=>e.remove());const cur=Q[i].s;STOPS.forEach((s,k)=>{const e=document.createElement('div');e.className='stop'+(k<cur?' done':'')+(k===cur?' cur':'');e.style.left=s.x+'%';e.style.top=s.y+'%';e.innerHTML=s.e+'<span>'+s.n+'</span>';m.appendChild(e)});
+ const s=STOPS[cur];$('#hero').style.left=s.x+'%';$('#hero').style.top=(s.y-16)+'%'}
+function shuf(a){a=a.slice();for(let k=a.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[a[k],a[j]]=[a[j],a[k]]}return a}
+function render(){const q=Q[i];shown=false;stopT();let h=`<div class="k">${esc(q.k)} · ${i+1}/${Q.length}</div>`;
+ if(q.t==='intro')h+=`<div class="pr">${esc(q.p).replace(/\n/g,'<br>')}</div>`;
+ if(q.t==='bas'){ord=shuf(q.ans);h+=`<div class="pr">💬 ${esc(q.ctx)}</div><div class="mut" style="font-size:16px;margin-bottom:10px">Arrange the word groups into a correct reply. Runner brings the paper forward!</div><div class="chunks">${ord.map(c=>`<span>${esc(c)}</span>`).join('')}</div><div id="an"></div>`}
+ if(q.t==='mc')h+=`<div class="pr">${esc(q.p).replace(/\n/g,'<br>')}</div>${q.au?'<button class="pri" onclick="play()" style="margin-bottom:12px">▶ Play audio</button>':''}<div class="op">${q.o.map((o,k)=>`<div id="o${k}"><b>${LETTERS[k]}</b>${esc(o)}</div>`).join('')}</div>`;
+ if(q.t==='open')h+=`<div class="pr">${esc(q.p).replace(/\n/g,'<br>')}</div><div id="an"></div>`;
+ $('#ch').innerHTML=h;drawMap()}
+function reveal(){const q=Q[i];if(q.t==='mc')$('#o'+q.a).classList.add('right');if(q.t==='bas')$('#an').innerHTML=`<div class="ans">✔ ${esc(q.ans.join(' '))}</div>`;if(q.t==='open')$('#an').innerHTML=`<div class="ans">✔ ${esc(q.ans)}</div>`;stopT()}
+function play(){const list=Q[i].au.slice(),au=$('#au');const nx=()=>{const f=list.shift();if(!f)return;au.src=f;au.onended=()=>setTimeout(nx,300);au.play().catch(()=>{})};nx()}
+function go(d){i=Math.max(0,Math.min(Q.length-1,i+d));render()}
+function startT(s){stopT();let l=s;$('#tm').textContent=l;tmr=setInterval(()=>{l--;$('#tm').textContent=l>0?l:'⏰';if(l<=0){stopT();$('#tm').textContent='⏰'}},1000)}
+function stopT(){clearInterval(tmr);$('#tm').textContent=''}
+addEventListener('keydown',e=>{if(e.key==='ArrowRight')go(1);if(e.key==='ArrowLeft')go(-1);if(e.key==='r'||e.key==='R')reveal();if(e.key==='t'||e.key==='T')startT(20)});
+addEventListener('resize',drawMap);
+/* scores */
+let SC=JSON.parse(localStorage.getItem('ce2_qscores')||'{}');const PIN=()=>sessionStorage.getItem('ce2pin')||'';
+function drawSC(){const arr=TEAMS.map(t=>[t,SC[t]||0]).sort((a,b)=>b[1]-a[1]);const max=arr[0][1];$('#sc').innerHTML=arr.map(([t,p])=>`<div class="t ${p&&p===max?'top':''}"><span class="n">${t}</span><button onclick="add('${t}',-1)">−</button><button onclick="add('${t}',1)">+1</button><button onclick="add('${t}',2)">+2</button><span class="p">${p}</span></div>`).join('');
+ $('#src').textContent=API?'Scores are shared with the portal rooms dashboard.':'Scores saved on this computer only.'}
+async function add(t,p){SC[t]=(SC[t]||0)+p;drawSC();if(API){let pin=PIN();if(!pin){pin=prompt('Lecturer PIN');if(pin)sessionStorage.setItem('ce2pin',pin)}fetch(API,{method:'POST',body:JSON.stringify({a:'t',pin,op:'score',room:t,pts:p})}).catch(()=>{})}else localStorage.setItem('ce2_qscores',JSON.stringify(SC))}
+async function pull(){if(!API)return;try{const r=await fetch(API+'?a=board');const d=await r.json();SC=d.scores||{};drawSC()}catch(e){}}
+render();drawSC();if(API){pull();setInterval(pull,5000)}
+</script></body></html>
