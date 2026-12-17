@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en" translate="no"><head><meta charset="UTF-8"><meta name="google" content="notranslate">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Weekly Quiz – College English 2</title>
+<script src="../config.js"></script><script src="current.js"></script>
+<style>
+:root{--bg:#0b0a12;--card:#17142a;--card2:#221d3d;--line:#4a3f7a;--acc:#9b7bff;--txt:#ece8ff;--mut:#a59fc4;--ok:#3ecf8e;--bad:#ff6b7a;--gold:#ffc857}
+*{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.wrap{max-width:800px;margin:0 auto;padding:12px 12px 90px}.mut{color:var(--mut);font-size:13px}
+.top{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--mut)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:10px 0}
+button{font:inherit;color:var(--txt);background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:800}button:disabled{opacity:.4}
+.pin{font-size:40px;letter-spacing:14px;text-align:center;width:100%;padding:14px;border-radius:14px;border:2px solid var(--acc);background:#0f0d1c;color:#fff;-webkit-user-select:text;user-select:text}
+.bar{height:8px;background:var(--card2);border-radius:9px;overflow:hidden;margin:6px 0 10px}.bar i{display:block;height:100%;background:var(--ok);transition:width .5s linear}
+.bar.low i{background:var(--bad)}
+canvas{display:block;max-width:100%}
+.opt{background:var(--card2);border:2px solid var(--line);border-radius:12px;padding:10px;margin:8px 0;cursor:pointer}
+.opt.on{border-color:var(--gold);background:#3a3115}
+.inl{display:flex;flex-wrap:wrap;gap:8px}.inl .opt{margin:0;padding:8px 10px}
+.slot{background:#0f0d1c;border:1px solid var(--line);border-radius:12px;padding:10px;margin:8px 0}
+.sn{display:inline-block;min-width:28px;padding:2px 8px;border-radius:8px;background:var(--acc);color:#fff;font-weight:800;text-align:center;margin-bottom:6px}
+.pickbtn{width:100%;text-align:left;margin-top:4px;min-height:46px}.pickbtn.on{border-color:var(--gold);background:#3a3115}
+.seq .opt{border-color:var(--ok)}.num{display:inline-block;background:var(--ok);color:#0b0a12;font-weight:900;border-radius:8px;padding:0 8px;margin-bottom:4px}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:20;display:flex;align-items:flex-end}.sheet>div{background:var(--card);width:100%;max-height:80vh;overflow:auto;border-radius:18px 18px 0 0;padding:14px}
+textarea{width:100%;min-height:130px;background:#0f0d1c;color:var(--txt);border:1px solid var(--line);border-radius:12px;padding:10px;font:16px system-ui;-webkit-user-select:text;user-select:text}
+.sub{position:fixed;left:0;right:0;bottom:0;padding:10px 12px;background:linear-gradient(transparent,var(--bg) 30%)}.sub button{width:100%;max-width:800px;display:block;margin:0 auto;font-size:18px}
+#cover{position:fixed;inset:0;background:#000;z-index:99;display:none;align-items:center;justify-content:center;color:#fff;text-align:center;padding:20px;font-size:18px}
+.toast{position:fixed;top:12px;left:50%;transform:translateX(-50%);background:var(--card2);border:1px solid var(--gold);color:var(--gold);padding:8px 16px;border-radius:999px;z-index:50;font-weight:700}
+.res{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--card2)}
+</style></head><body class="notranslate"><div class="wrap" id="app"></div><div id="cover">🙈 Come back to the quiz.<br>Leaving the page is recorded.</div>
+<script>
+const API=window.CE2_API||'',$=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ld=(k,d)=>{try{const v=localStorage.getItem('ce2vd_'+k);return v?JSON.parse(v):d}catch(e){return d}},sv=(k,v)=>{try{localStorage.setItem('ce2vd_'+k,JSON.stringify(v))}catch(e){}};
+const S=ld('state',{name:''}),ACCT=ld('acct',null),NAME=(S.name||'').trim();
+let Z=ld('quiz_'+(window.QZ?QZ.id:'x'),{ans:{},dl:{},lv:{},pin:{},v:{},res:null});const save=()=>sv('quiz_'+QZ.id,Z);
+let CUR=null,SEL=null,ORD=null,TM=null;
+function toast(t){const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),2000)}
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const hsh=s=>{let x=2166136261;for(const c of s){x^=c.charCodeAt(0);x=Math.imul(x,16777619)}return x>>>0};
+/* ---- crypto ---- */
+const b64=x=>Uint8Array.from(atob(x),c=>c.charCodeAt(0));
+async function kdf(pin){const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pin),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(QZ.salt),iterations:QZ.it,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['decrypt'])}
+async function dec(k,o){try{return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(o.iv)},k,b64(o.ct))))}catch(e){return null}}
+/* ---- text drawn on canvas (cannot be translated or copied) ---- */
+function tc(t,o={}){const size=o.size||17,lh=size*1.45,pad=o.pad||0,dpr=Math.min(3,devicePixelRatio||1);const maxW=o.w||Math.max(200,Math.min(776,innerWidth-24)-(o.inset||0));
+ const c=document.createElement('canvas'),x=c.getContext('2d'),font=(o.bold?'700 ':'400 ')+size+'px system-ui,-apple-system,Segoe UI,Roboto,sans-serif';x.font=font;const lines=[];
+ String(t).split('\n').forEach(p=>{if(!p.trim()){lines.push('');return}let cur='';p.split(' ').forEach(w=>{const s=cur?cur+' '+w:w;if(x.measureText(s).width>maxW-pad*2&&cur){lines.push(cur);cur=w}else cur=s});lines.push(cur)});
+ const W=o.fit?Math.ceil(Math.max(...lines.map(l=>x.measureText(l).width))+pad*2+2):maxW,H=Math.ceil(lines.length*lh+pad*2);
+ c.width=W*dpr;c.height=H*dpr;c.style.width=W+'px';c.style.height=H+'px';x.scale(dpr,dpr);x.font=font;x.textBaseline='middle';x.fillStyle=o.color||'#ece8ff';
+ lines.forEach((l,i)=>x.fillText(l,pad,pad+i*lh+lh/2));
+ if(o.wm&&NAME){x.save();x.globalAlpha=.07;x.fillStyle='#fff';x.font='700 14px system-ui';x.rotate(-.25);for(let y=0;y<H+200;y+=70)for(let xx=-100;xx<W;xx+=220)x.fillText(NAME,xx,y);x.restore()}return c}
+const box=(tag,cls,kids=[])=>{const e=document.createElement(tag);if(cls)e.className=cls;kids.forEach(k=>e.appendChild(k));return e};
+/* ---- screens ---- */
+const answered=()=>Object.keys(Z.ans).length;
+function head(){return `<div class="top"><span>📝 ${esc(QZ.title)}</span><span>${esc(NAME)}</span></div>`}
+function home(msg){clearInterval(TM);CUR=null;window.scrollTo(0,0);
+ if(Z.res)return result();
+ $('#app').innerHTML=`${head()}<div class="card" style="text-align:center;margin-top:30px"><div style="font-size:15px;margin-bottom:10px">Type the PIN on the screen</div><input id="pin" class="pin" inputmode="numeric" maxlength="4" autocomplete="off"><button class="pri" id="go" style="width:100%;margin-top:12px;font-size:18px">Open ▸</button><div id="pm" class="mut" style="margin-top:10px;min-height:18px">${msg||''}</div></div><div class="mut" style="text-align:center">Answered: ${answered()} / ${QZ.n}</div>`;
+ const go=async()=>{const p=$('#pin').value.trim();if(!/^\d{4}$/.test(p))return;$('#go').disabled=true;$('#pm').textContent='Opening…';await tryPin(p);if($('#go'))$('#go').disabled=false};
+ $('#go').onclick=go;$('#pin').oninput=()=>{if($('#pin').value.length===4)go()}}
+async function tryPin(p){const k=await kdf(p);
+ for(let i=0;i<QZ.n;i++){const d=await dec(k,QZ.items[i]);if(d){if(Z.ans[i]!=null){$('#pm').textContent='You already answered this question.';$('#pin').value='';return}Z.pin[i]=p;save();return openItem(i,d)}}
+ $('#pm').textContent='Wrong PIN. Check the screen.';$('#pin').value=''}
+function openItem(i,d){if(Z.v[i]==null)Z.v[i]=hsh(NAME.toLowerCase()+QZ.id)%d.v.length;const p=d.v[Z.v[i]];
+ if(!Z.dl[i])Z.dl[i]=Date.now()+p.time*1000;save();if(Date.now()>Z.dl[i]){Z.ans[i]='';save();if(i===QZ.n-1)return lastDone();return home('⏰ Time is up for that question.')}
+ CUR={i,p};ORD=null;SEL=p.type==='multi'?[]:p.type==='pick'?p.slots.map(()=>null):p.type==='order'?[]:p.type==='short'?'':null;render()}
+const HINT={mc:'Choose ONE answer.',multi:'Choose {k} answers.',pick:'Choose an answer for each number.',order:'Tap the items in the correct order. Tap again to remove.',short:'Type your answer.'};
+function render(){const {i,p}=CUR;clearInterval(TM);
+ $('#app').innerHTML=`${head()}<div style="display:flex;justify-content:space-between;margin-top:8px"><b>Question ${i+1} / ${QZ.n}</b><span id="tl" class="mut"></span></div><div class="bar" id="bar"><i></i></div><div class="mut" style="margin-bottom:6px">${HINT[p.type].replace('{k}',p.k||2)}</div><div id="stim"></div><div id="ctl"></div>`;
+ const st=$('#stim');if(p.text)st.appendChild(box('div','card',[tc(p.text,{size:17,wm:1,inset:30})]));if(p.img){const im=new Image();im.src=p.img;im.style.cssText='max-width:100%;border-radius:12px;background:#fff';st.appendChild(im)}
+ ({mc:rMC,multi:rMC,pick:rPick,order:rOrder,short:rShort})[p.type]();
+ const sb=box('div','sub');sb.innerHTML='<button class="pri" id="sbm">Submit ✓</button>';$('#app').appendChild(sb);$('#sbm').onclick=()=>submit(false);
+ const tick=()=>{const l=Math.max(0,Z.dl[i]-Date.now()),tot=p.time*1000;$('#tl').textContent='⏱ '+Math.ceil(l/1000)+'s';$('#bar i').style.width=(l/tot*100)+'%';$('#bar').classList.toggle('low',l<10000);if(l<=0)submit(true)};tick();TM=setInterval(tick,500)}
+function rMC(){const {p}=CUR,c=$('#ctl'),inl=p.layout==='inline';ORD=shuf(p.options.map((_,k)=>k));const wrap=box('div',inl?'inl':'');
+ ORD.forEach(k=>{const o=box('div','opt',[tc(p.options[k],{size:inl?17:16,fit:inl,inset:inl?0:44})]);const on=()=>p.type==='multi'?SEL.includes(k):SEL===k;o.classList.toggle('on',on());
+  o.onclick=()=>{if(p.type==='multi'){SEL.includes(k)?SEL.splice(SEL.indexOf(k),1):SEL.push(k)}else SEL=k;wrap.querySelectorAll('.opt').forEach((e,j)=>e.classList.toggle('on',p.type==='multi'?SEL.includes(ORD[j]):SEL===ORD[j]))};wrap.appendChild(o)});c.appendChild(wrap)}
+function rPick(){const {p}=CUR,c=$('#ctl');const small=p.options.length<=4&&p.options.every(o=>o.length<=16);
+ p.slots.forEach((s,si)=>{const sl=box('div','slot');const lab=s.length<=3?(()=>{const e=box('span','sn');e.textContent=s;return e})():tc(s,{size:16,inset:50});sl.appendChild(lab);
+  if(small){const w=box('div','inl');w.style.marginTop='6px';shuf(p.options.map((_,k)=>k)).forEach(k=>{const o=box('div','opt'+(SEL[si]===k?' on':''),[tc(p.options[k],{size:16,fit:1})]);o.onclick=()=>{SEL[si]=k;w.querySelectorAll('.opt').forEach(e=>e.classList.remove('on'));o.classList.add('on')};w.appendChild(o)});sl.appendChild(w)}
+  else{const b=box('button','pickbtn'+(SEL[si]!=null?' on':''));b.appendChild(SEL[si]!=null?tc(p.options[SEL[si]],{size:16,fit:1}):tc('Tap to choose ▾',{size:15,fit:1,color:'#a59fc4'}));b.onclick=()=>sheet(si);sl.appendChild(b)}c.appendChild(sl)})}
+function sheet(si){const {p}=CUR,sh=box('div','sheet'),inner=box('div');const t=box('div','mut');t.textContent='Choose for '+(p.slots[si].length<=3?'number '+p.slots[si]:'this item')+':';inner.appendChild(t);
+ shuf(p.options.map((_,k)=>k)).forEach(k=>{const o=box('div','opt'+(SEL[si]===k?' on':''),[tc(p.options[k],{size:17,inset:60})]);o.onclick=()=>{SEL[si]=k;sh.remove();$('#ctl').innerHTML='';rPick()};inner.appendChild(o)});
+ const cl=box('button');cl.textContent='Cancel';cl.style.width='100%';cl.onclick=()=>sh.remove();inner.appendChild(cl);sh.appendChild(inner);sh.onclick=e=>{if(e.target===sh)sh.remove()};document.body.appendChild(sh)}
+function rOrder(){const {p}=CUR,c=$('#ctl');if(!ORD||ORD.length!==p.options.length)ORD=shuf(p.options.map((_,k)=>k));c.innerHTML='';
+ const seq=box('div','card seq');seq.innerHTML=`<div class="mut">Your order (${SEL.length}/${p.options.length})</div>`;SEL.forEach((k,j)=>{const n=box('span','num');n.textContent=j+1;const o=box('div','opt',[n,tc(p.options[k],{size:16,inset:56})]);o.onclick=()=>{SEL.splice(j,1);rOrder()};seq.appendChild(o)});
+ const pool=box('div');ORD.filter(k=>!SEL.includes(k)).forEach(k=>{const o=box('div','opt',[tc(p.options[k],{size:16,inset:44})]);o.onclick=()=>{SEL.push(k);rOrder()};pool.appendChild(o)});c.appendChild(seq);c.appendChild(pool)}
+function rShort(){const t=box('textarea');t.value=SEL;t.dataset.nopaste=1;t.placeholder='Type here… (pasting is off)';t.oninput=()=>SEL=t.value;$('#ctl').appendChild(t)}
+let sbArm=0;
+function submit(auto){if(!CUR)return;const {i,p}=CUR;const empty=SEL==null||SEL===''||(Array.isArray(SEL)&&(SEL.length===0||SEL.some(x=>x==null)));
+ if(!auto&&empty&&Date.now()-sbArm>3000){sbArm=Date.now();toast(SEL==null||SEL===''||SEL.length===0?'Nothing chosen – tap Submit again to skip':'Not finished – tap Submit again to send');return}
+ clearInterval(TM);Z.ans[i]=SEL==null?'':SEL;save();if(window.ce2Backup)ce2Backup(true);CUR=null;if(i===QZ.n-1)return lastDone();home(auto?'⏰ Time is up – your answer was saved.':'✅ Saved! Wait for the next PIN.')}
+/* ---- results ---- */
+async function lastDone(){$('#app').innerHTML=head()+'<div class="card" style="text-align:center;margin-top:30px">Calculating your score…</div>';const key=await dec(await kdf(Z.pin[QZ.n-1]),QZ.key);if(key)finish(key);else home()}
+function score(key){let tot=0,got=0;const per=[];for(let i=0;i<QZ.n;i++){const v=key[i][Z.v[i]||0],a=Z.ans[i],P=v.pts;tot+=P;let s=0;
+  if(a!=null&&a!==''){if(Array.isArray(v.a)&&Array.isArray(a)){if(CUR_T(i)==='multi'){const h=a.filter(x=>v.a.includes(x)).length,w=a.length-h;s=Math.max(0,(h-w)/v.a.length)}else s=v.a.filter((x,j)=>a[j]===x).length/v.a.length}
+   else if(CUR_T(i)==='order'){s=a.filter((x,j)=>x===j).length/a.length}
+   else if(typeof a==='string'){s=(v.accept||[]).some(x=>x.trim().toLowerCase()===a.trim().toLowerCase())?1:0}
+   else s=a===v.a?1:0}
+  const sc=Math.round(s*P*100)/100;got+=sc;per.push(TYPES[i]==='short'&&!(v.accept||[]).length?'check/'+P:sc+'/'+P)}return {got:Math.round(got*100)/100,tot,per}}
+let TYPES={};const CUR_T=i=>TYPES[i];
+async function finish(key){TYPES=key.map(v=>v[0].t);const r=score(key);Z.res={...r,at:Date.now()};save();if(window.ce2Backup)ce2Backup(true);
+ if(API){try{fetch(API,{method:'POST',body:JSON.stringify({a:'quiz',name:NAME,quiz:QZ.id,title:QZ.title,score:r.got,total:r.tot,per:r.per,answers:Z.ans,leaves:Z.lv,ver:Z.v})})}catch(e){}}result()}
+function result(){const r=Z.res,pc=Math.round(r.got/r.tot*100);$('#app').innerHTML=`${head()}<div class="card" style="text-align:center;margin-top:24px"><div style="font-size:52px">${pc>=80?'🏆':pc>=60?'🎉':'💪'}</div><div style="font-size:34px;font-weight:900">${r.got} / ${r.tot}</div><div class="mut">${pc}% · ${esc(NAME)}</div></div>
+ <div class="card">${r.per.map((s,i)=>{const [g,t]=s.split('/').map(Number);return `<div class="res"><span>Question ${i+1}</span><span>${s.startsWith('check')?'📝 lecturer checks':(g>=t?'✅':g>0?'🟨':'❌')+' '+s}</span></div>`}).join('')}</div><div class="mut" style="text-align:center">${API?'Your score was sent to your lecturer.':'Take a screenshot of this page and send it to your lecturer.'}</div>`}
+/* ---- anti-cheat ---- */
+function away(){if($('#cover').style.display==='flex')return;if(CUR){Z.lv[CUR.i]=(Z.lv[CUR.i]||0)+1;save()}$('#cover').style.display='flex'}
+function back(){$('#cover').style.display='none';if(CUR&&['mc','multi','pick'].includes(CUR.p.type)){$('#ctl').innerHTML='';({mc:rMC,multi:rMC,pick:rPick})[CUR.p.type]()}}
+document.addEventListener('visibilitychange',()=>document.hidden?away():back());addEventListener('blur',away);addEventListener('focus',back);
+['copy','cut','contextmenu','selectstart','dragstart'].forEach(t=>document.addEventListener(t,e=>{if(!(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA')||t!=='selectstart')e.preventDefault()}));
+document.addEventListener('paste',e=>{if(e.target.dataset&&e.target.dataset.nopaste){e.preventDefault();toast('✋ Pasting is off')}});
+addEventListener('keyup',e=>{if(e.key==='PrintScreen'){navigator.clipboard&&navigator.clipboard.writeText('');away();setTimeout(back,1500)}});
+/* ---- start ---- */
+if(!window.QZ)$('#app').innerHTML='<div class="card">No quiz is open right now.</div>';
+else if(!NAME&&!API)$('#app').innerHTML='<div class="card">Open the main menu first and set your name.</div>';
+else home();
+</script></body></html>
