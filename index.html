@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>College English 2 – Vocabulary Drill</title>
+<script src="config.js"></script>
+<style>
+:root{--bg:#0d1222;--card:#161d33;--card2:#1d2642;--line:#3a4680;--acc:#7c83ff;--acc2:#a5abff;--txt:#e7e9f5;--mut:#9aa3c7;--ok:#3ecf8e;--bad:#ff6b7a;--gold:#ffc857}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.wrap{max-width:640px;margin:0 auto;padding:20px 14px 60px}
+h1{font-size:22px;margin:0 0 4px}.mut{color:var(--mut);font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0}
+label{display:block;color:var(--acc2);margin-bottom:8px;font-size:15px}
+select,input{width:100%;padding:12px 14px;border-radius:14px;border:2px solid var(--acc);background:#0f1530;color:var(--txt);font:inherit;font-size:16px}
+select option{background:#0f1530}
+button{font:inherit;color:#fff;background:var(--acc);border:0;border-radius:12px;padding:12px 16px;cursor:pointer;font-weight:600;width:100%;margin-top:10px}
+button.sec{background:var(--card2);border:1px solid var(--line);font-weight:500}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:center}
+.stats div{background:var(--card2);border-radius:12px;padding:10px 4px}.stats b{display:block;font-size:20px}
+.badge{display:inline-block;background:#2a2340;border:1px solid var(--gold);color:var(--gold);border-radius:999px;padding:4px 10px;margin:3px;font-size:13px}
+.msg{margin-top:8px;font-size:14px}
+details summary{cursor:pointer;color:var(--acc2)}
+</style></head><body><div class="wrap">
+<h1>College English 2 · Vocabulary Drill</h1><div class="mut">100 words + 50 questions a day · Boss Quiz every 3 days</div>
+<div class="card" id="who"></div>
+<div class="card"><div class="stats" id="st"></div><div id="bd" style="margin-top:10px"></div></div>
+<div class="card"><a href="me/index.html"><button>📊 My Dashboard · progress, streak, reminders, codes</button></a></div>
+<div class="card"><a href="graph/index.html"><button>📊 Meeting 1 · My Holiday Graph</button></a></div>
+<div class="card"><label>🗺️ Dungeon games (TOEFL Writing · Listening · Reading)</label><a href="writing/index.html"><button class="sec">🐉 Writing Dungeon</button></a><a href="listening/index.html"><button class="sec">🧜‍♀️ Listening Dungeon</button></a><a href="reading/index.html"><button class="sec">🦁 Reading Dungeon</button></a></div>
+<div class="card"><label>Team portals</label><a href="rooms/index.html"><button class="sec">🌀 Enter your team's chat room</button></a></div>
+<div class="card"><label>📖 Vocabulary Drill · Select Day</label><select id="day"></select><button onclick="go()">Start ▶</button><div class="msg" id="dm"></div></div>
+<div class="card"><details><summary>Changed phone or browser? Restore progress</summary><p class="mut">Type your name exactly as before and paste your latest Day completion code.</p><input id="rc" placeholder="e.g. D7-46-ABC123"><button class="sec" onclick="restore()">Restore</button><div class="msg" id="rm"></div></details></div>
+<div class="card"><details id="tch"><summary>Lecturer: check a code</summary><input id="tn" placeholder="Student full name" style="margin:8px 0"><input id="tc" placeholder="Code, e.g. D7-46-ABC123 or B9-18-XYZ789"><button class="sec" onclick="verify()">Verify</button><div class="msg" id="tm"></div><div class="row" style="margin-top:8px;gap:6px;display:flex"><a href="teacher/index.html" style="flex:1"><button class="sec">🧙 Dashboard</button></a><a href="quest/index.html" style="flex:1"><button class="sec">🗺️ Quest Map</button></a></div></details></div>
+</div>
+<script>
+const DAYS=40;const BOSS=d=>(d%3===0&&d<=18)||[20,23,26,29,32,35,38,40].includes(d);
+const LS='ce2vd_';const ld=(k,d)=>{try{const v=localStorage.getItem(LS+k);return v?JSON.parse(v):d}catch(e){return d}};const sv=(k,v)=>{try{localStorage.setItem(LS+k,JSON.stringify(v))}catch(e){}};
+let S=ld('state',{name:'',xp:0,done:{},boss:{},streak:0,last:'',freezes:0,perfect:0,badges:[],best:0});
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function hash(s){let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)>>>0}return h.toString(36).toUpperCase().padStart(7,'0').slice(-6)}
+function check(name,code){const m=String(code).trim().toUpperCase().match(/^([DBWLR])(\d+)-(\d+)-([0-9A-Z]{6})$/);if(!m)return null;const t=m[1],d=+m[2],sc=+m[3];return hash(name.trim().toLowerCase()+'|'+t+d+'|'+sc+'|ce2-jiu')===m[4]?{t,d,sc}:null}
+const BN={first:'First Steps',s3:'3-Day Streak',s7:'7-Day Streak',s14:'14-Day Streak',s30:'30-Day Streak',perf:'Near-Perfect Set',c10:'Combo ×10',c25:'Combo ×25',back:'Comeback',boss:'Boss Slayer',star9:'9-Star Day',half:'Halfway Hero',fin:'Finisher'};
+function draw(){
+ document.getElementById('who').innerHTML=S.name?`<div class="mut">Student</div><div style="font-size:18px;font-weight:600">${esc(S.name)}</div><button class="sec" onclick="rename()">Change name</button>`:`<label>Your full name (used for completion codes)</label><input id="nm" maxlength="60"><button onclick="setName()">Save</button>`;
+ const nd=Object.keys(S.done).length;
+ document.getElementById('st').innerHTML=`<div><b>🔥 ${S.streak}</b><span class="mut">streak (Mon–Wed)</span></div><div><b>🧊 ${S.freezes}</b><span class="mut">freezes</span></div><div><b>⭐ ${S.xp}</b><span class="mut">XP · Lv ${1+Math.floor(S.xp/400)}</span></div><div><b>✅ ${nd}</b><span class="mut">of ${DAYS} days</span></div>`;
+ document.getElementById('bd').innerHTML=S.badges.length?S.badges.map(b=>`<span class="badge">🏅 ${BN[b]||b}</span>`).join(''):'<span class="mut">No badges yet. Finish Day 1 to earn your first one!</span>';
+ let next=1;while(S.done[next]!=null&&next<DAYS)next++;if(next<21&&DAYS>=21&&Object.keys(S.done).some(k=>+k>=21)){next=21;while(S.done[next]!=null&&next<DAYS)next++}
+ const sel=document.getElementById('day');sel.innerHTML='';
+ for(let d=1;d<=DAYS;d++){const lock=d>1&&d!==21&&S.done[d-1]==null;const o=document.createElement('option');o.value=d;o.textContent=`${lock?'🔒 ':S.done[d]!=null?'✓ ':''}Day ${d} (Vocabulary ${(d-1)*100+1}-${d*100})${BOSS(d)?' + Boss Quiz':''}`;sel.appendChild(o)}
+ sel.value=next}
+function setName(){const v=document.getElementById('nm').value.trim();if(v.length<3)return;S.name=v;sv('state',S);draw()}
+function rename(){const v=prompt('Your full name (codes depend on it):',S.name);if(v&&v.trim().length>2){S.name=v.trim();sv('state',S);draw()}}
+function go(){const d=+document.getElementById('day').value;if(!S.name){document.getElementById('dm').textContent='Please save your name first.';return}if(d>1&&d!==21&&S.done[d-1]==null){document.getElementById('dm').innerHTML='<span style="color:var(--bad)">🔒 Finish Day '+(d-1)+' first.</span>';return}location.href='day'+String(d).padStart(2,'0')+'/index.html'}
+function restore(){const r=document.getElementById('rm');if(!S.name){r.textContent='Save your name first.';return}const c=check(S.name,document.getElementById('rc').value);if(!c||c.t!=='D'){r.innerHTML='<span style="color:var(--bad)">Code not valid for this name.</span>';return}for(let d=(c.d>=21?21:1);d<=c.d;d++)if(S.done[d]==null)S.done[d]=d===c.d?c.sc:0;sv('state',S);r.innerHTML='<span style="color:var(--ok)">Restored up to Day '+c.d+'.</span>';draw()}
+function verify(){const c=check(document.getElementById('tn').value,document.getElementById('tc').value);document.getElementById('tm').innerHTML=c?`<span style="color:var(--ok)">✔ Valid · ${c.t==='D'?'Day '+c.d+' practice · score '+c.sc+'/50':c.t==='B'?'Boss quiz (Day '+c.d+') · score '+c.sc+'/20':({W:'Writing',L:'Listening',R:'Reading'})[c.t]+' Dungeon Week '+c.d+' · band '+(c.sc/10).toFixed(1)}</span>`:'<span style="color:var(--bad)">✘ Not valid (check the name spelling)</span>'}
+if(location.hash==='#teacher')document.getElementById('tch').open=true;
+draw();window.ce2Sync&&ce2Sync();
+</script></body></html>
