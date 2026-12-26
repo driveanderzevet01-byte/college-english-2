@@ -1,39 +1,54 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Quiz Host – College English 2</title><script src="current.js"></script>
+<title>Quiz Host – College English 2</title><script>const QN=(new URLSearchParams(location.search).get('q')||'').replace(/\D/g,'');if(QN)document.write('<script src="quizzes/q'+QN+'.js"><\/script>')</script>
 <style>
 :root{--card:#17142a;--card2:#221d3d;--line:#4a3f7a;--acc:#9b7bff;--txt:#ece8ff;--mut:#a59fc4;--ok:#3ecf8e;--bad:#ff6b7a;--gold:#ffc857}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% -20%,#2a1f55,#0b0a12 60%);color:var(--txt);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;min-height:100vh}
 .wrap{max-width:1300px;margin:0 auto;padding:18px 24px}.mut{color:var(--mut)}
 button{font:inherit;color:var(--txt);background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:12px 18px;cursor:pointer;font-size:18px}button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:800}
 .card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:24px;margin:14px 0}
-.k{color:var(--gold);font-weight:800;letter-spacing:1px;font-size:20px}.pr{font-size:clamp(26px,3.4vw,48px);font-weight:800;line-height:1.3;margin-top:10px;white-space:pre-wrap}
+.k{color:var(--gold);font-weight:800;letter-spacing:1px;font-size:20px}.pr{font-size:clamp(24px,3vw,44px);font-weight:800;line-height:1.3;margin-top:10px;white-space:pre-wrap}
 .pinbox{text-align:center;padding:10px}.pinbox .p{font-size:clamp(90px,15vw,200px);font-weight:900;letter-spacing:.12em;color:#fff;line-height:1}.pinbox .t{font-size:56px;font-weight:900;color:var(--ok)}.pinbox .t.low{color:var(--bad)}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}table{width:100%;border-collapse:collapse;font-size:18px}td,th{padding:8px;border-bottom:1px solid var(--card2);text-align:left;vertical-align:top}
-.hint{font-size:22px;color:var(--mut);margin-top:12px}
+.hint{font-size:22px;color:var(--mut);margin-top:12px}.big{font-size:clamp(40px,6vw,80px)}.intro{font-size:clamp(22px,2.6vw,36px);line-height:1.5;white-space:pre-wrap}
+.plays{display:flex;gap:12px;margin-top:16px}.plays span{padding:10px 18px;border-radius:12px;border:2px solid var(--line);font-size:22px;font-weight:800}.plays span.on{border-color:var(--ok);color:var(--ok)}
+.prog{display:flex;gap:4px;flex-wrap:wrap;margin-top:8px}.prog i{width:14px;height:14px;border-radius:4px;background:var(--card2)}.prog i.d{background:var(--acc)}.prog i.c{background:var(--gold)}
 </style></head><body><div class="wrap" id="app"></div>
 <script>
-const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const $=s=>document.querySelector(s),esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const SS={get:k=>{try{return sessionStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{sessionStorage.setItem(k,v)}catch(e){}}};
 const b64=x=>Uint8Array.from(atob(x),c=>c.charCodeAt(0));
 async function dec(pin,o){try{const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pin),'PBKDF2',false,['deriveKey']);const k=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(QZ.salt),iterations:QZ.it,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['decrypt']);return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(o.iv)},k,b64(o.ct))))}catch(e){return null}}
-let H=null,i=0,mode='q',T=null,left=0;
-const HINT={mc:'📱 Choose ONE answer',multi:'📱 Choose {k} answers',pick:'📱 Choose an answer for each number',order:'📱 Put the items in order',short:'📱 Type your answer'};
+let H=null,SL=[],j=0,mode='q',T=null,left=0;
+const SECS=(window.QZ&&QZ.secs)||[],HINT={mc:'📱 Choose ONE answer',multi:'📱 Choose {k} answers',pick:'📱 Choose an answer for each number',order:'📱 Put the items in order',short:'📱 Type your answer'};
+function build(){SL=[];let last=null;H.items.forEach((x,i)=>{if(x.sec!==last){const s=SECS.find(s=>s.id===x.sec);if(s)SL.push({intro:s});last=x.sec}SL.push({i});const s=SECS.find(s=>s.id===x.sec);const nx=H.items[i+1];if(s&&s.reveal&&QZ.passage&&x.type==='order'&&(!nx||nx.type!=='order'||nx.sec!==x.sec))SL.push({read:1})})}
+let PEEK=false,EXT=false;
 function gate(msg){$('#app').innerHTML=`<div class="card" style="max-width:460px;margin:60px auto;text-align:center"><div class="k">🔒 QUIZ HOST · LECTURER ONLY</div><p class="mut">${esc(QZ.title)}</p><input id="tp" type="password" inputmode="numeric" placeholder="Lecturer PIN" style="font-size:26px;padding:12px;border-radius:12px;width:100%;background:#0f0d1c;color:#fff;border:1px solid var(--line);text-align:center"><button class="pri" id="tg" style="width:100%;margin-top:12px">Open</button><p class="mut" id="tm">${msg||''}</p></div>`;
- const go=async()=>{$('#tm').textContent='Checking…';const d=await dec($('#tp').value.trim(),QZ.host);if(!d)return $('#tm').textContent='Wrong PIN.';H=d;sessionStorage.setItem('ce2pin',$('#tp').value.trim());draw()};$('#tg').onclick=go;$('#tp').onkeydown=e=>{if(e.key==='Enter')go()}}
+ const go=async()=>{$('#tm').textContent='Checking…';const d=await dec($('#tp').value.trim(),QZ.host);if(!d)return $('#tm').textContent='Wrong PIN.';H=d;build();SS.set('ce2pin',$('#tp').value.trim());draw()};$('#tg').onclick=go;$('#tp').onkeydown=e=>{if(e.key==='Enter')go()}}
 function stop(){clearInterval(T);T=null}
-function draw(){const it=H.items[i];let body='';
- if(mode==='list')body=`<div class="card"><div class="k">📋 PIN LIST (for your slides)</div><table><tr><th>#</th><th>Question</th><th>PIN</th><th>Time</th></tr>${H.items.map((x,j)=>`<tr><td>${j+1}</td><td>${esc(x.title)}</td><td><b style="font-size:26px">${x.pin}</b></td><td>${x.time}s</td></tr>`).join('')}</table></div>`;
- else if(mode==='ans')body=`<div class="card"><div class="k">✅ ANSWER KEY</div><table>${H.items.map((x,j)=>`<tr><td>${j+1}</td><td>${esc(x.title)}</td><td>${esc(x.ans)}</td></tr>`).join('')}</table></div>`;
- else body=`<div class="card"><div class="k">QUESTION ${i+1} / ${H.items.length} · ${esc(it.title)}</div>${it.prompt?`<div class="pr">${esc(it.prompt)}</div>`:''}<div class="hint">${HINT[it.type].replace('{k}',it.k||2)} · ⏱ ${it.time}s</div></div>
- ${mode==='pin'?`<div class="card pinbox"><div class="hint">Type this PIN on your phone${i===H.items.length-1?' · last question: scores appear after submitting':''}</div><div class="p">${it.pin}</div><div class="t" id="cd"></div></div>`:''}`;
- $('#app').innerHTML=`<div class="row" style="justify-content:space-between"><b style="font-size:20px">📝 ${esc(QZ.title)}</b><span class="mut">←/→ move · Space share PIN · L PIN list · A answers</span></div>${body}
- <div class="row" style="margin-top:10px"><button onclick="mv(-1)">◀ Prev</button><button onclick="mv(1)">Next ▶</button><button class="pri" onclick="share()">📤 Share answers (PIN)</button><span style="flex:1"></span><button onclick="setM('list')">📋 PIN list</button><button onclick="setM('ans')">✅ Answers</button></div>`;
- if(mode==='pin')tick()}
-function mv(d){stop();mode='q';i=Math.max(0,Math.min(H.items.length-1,i+d));draw()}
-function setM(m){stop();mode=mode===m?'q':m;draw()}
-function share(){stop();mode='pin';left=H.items[i].time;draw();T=setInterval(()=>{left--;tick();if(left<=0)stop()},1000)}
+function draw(){const s=SL[j];let body='';
+ const back=`<button class="pri" onclick="setM('q')">◀ Back to the quiz</button>`;
+ if(mode==='list')body=back+`<div class="card"><div class="k">📋 PIN LIST</div><table><tr><th>#</th><th>Question</th><th>PIN</th><th>Time</th></tr>${H.items.map((x,k)=>`<tr><td>${k+1}</td><td>${esc(x.title)}</td><td><b style="font-size:26px">${x.pin}</b></td><td>${x.time}s</td></tr>`).join('')}</table></div>`;
+ else if(mode==='ans')body=back+`<div class="card"><div class="k">✅ ANSWER KEY</div><table>${H.items.map((x,k)=>`<tr><td>${k+1}</td><td>${esc(x.title)}</td><td>${esc(x.ans)}</td></tr>`).join('')}</table></div>`;
+ else if(s.read){body=`<div class="card"><div class="k">READING TIME</div><div class="big" style="font-weight:900;margin:6px 0">📖 Read the full article</div><div class="intro">Type this PIN in the 📖 Reading time box to open the article.</div></div>${mode==='pin'?`<div class="card pinbox"><div class="p">${H.readpin}</div><div class="t" id="cd"></div><div class="row" style="justify-content:center;margin-top:10px"><button onclick="left+=30;tick()">➕ 30s</button><button onclick="left=Math.max(0,left-30);tick()">➖ 30s</button></div></div>`:''}`}
+ else if(s.intro){const n=H.items.filter(x=>x.sec===s.intro.id).length,au=s.intro.id==='Listening'&&QZ.audio;
+  body=`<div class="card"><div class="k">SECTION · ${n} QUESTIONS</div><div class="big" style="font-weight:900;margin:6px 0">${s.intro.icon} ${esc(s.intro.id)}</div><div class="intro">${esc(s.intro.intro)}</div>
+  ${au?`<div style="margin-top:18px"><audio id="au" controls preload="auto" src="${esc(QZ.audio)}" style="width:100%;max-width:760px"></audio><div class="hint">Play it twice, then press Next ▶ to start sharing PINs.</div></div>`:''}
+  <div class="hint">Students see this section's questions on their phones, locked until you share each PIN.</div></div>`}
+ else{const it=H.items[s.i];body=`<div class="card"><div class="k">QUESTION ${s.i+1} / ${H.items.length} · ${esc(it.title)}</div>${it.prompt?`<div class="pr">${esc(it.prompt)}</div>`:''}<div class="hint">${HINT[it.type].replace('{k}',['','ONE','TWO','THREE','FOUR'][it.k||2])} · ⏱ ${it.time}s</div>${PEEK?peek(it):''}</div>
+ ${mode==='pin'?`<div class="card pinbox"><div class="hint">Type this PIN in Question ${s.i+1} on your phone${s.i===H.items.length-1?' · last question: scores appear after submitting':''}</div><div class="p">${it.pin}</div><div class="t" id="cd"></div>${EXT?`<div class="hint" style="font-size:30px">⏱ Extra-time PIN: <b style="color:#fff;font-size:48px">${it.ext}</b> (+30s)</div>`:''}<div class="row" style="justify-content:center;margin-top:10px"><button onclick="addT()">➕ Give 30s more</button></div></div>`:''}`}
+ const qi=s.i!=null?s.i:-1;
+ $('#app').innerHTML=`<div class="row" style="justify-content:space-between"><b style="font-size:20px">📝 ${esc(QZ.title)} <a href="host.html" style="font-size:13px;color:#aaa">switch quiz</a></b><span class="mut">←/→ move · Space share PIN · L PIN list · A answers</span></div><div class="prog">${H.items.map((_,k)=>`<i class="${k<qi?'d':k===qi?'c':''}"></i>`).join('')}</div>${body}
+ <div class="row" style="margin-top:10px"><button onclick="mv(-1)">◀ Prev</button><button onclick="mv(1)">Next ▶</button>${s.intro?'':'<button class="pri" onclick="share()">'+(s.read?'📤 Share reading PIN':'📤 Share PIN')+'</button>'}${s.i!=null?`<button onclick="PEEK=!PEEK;draw()">${PEEK?'🙈 Hide options':'👁 Peek options'}</button>`:''}<span style="flex:1"></span><button onclick="setM('list')">📋 PIN list</button><button onclick="setM('ans')">✅ Answers</button></div>`;
+  if(mode==='pin')tick()}
+function mv(d){stop();PEEK=false;EXT=false;const a=$('#au');if(a)a.pause();mode='q';j=Math.max(0,Math.min(SL.length-1,j+d));draw()}
+function setM(m){stop();mode=(m==='q'||mode===m)?'q':m;draw()}
+function addT(){EXT=true;left+=30;draw()}
+function peek(it){if(it.sets)return `<div style="margin-top:14px;padding:12px;border:1px dashed var(--gold);border-radius:12px"><div class="k" style="font-size:14px">👁 3 SETS (each student gets one)</div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;font-size:17px">${it.sets.map((v,n)=>`<div><b>Set ${'ABC'[n]}</b>${v.text?`<div style="white-space:pre-wrap">${esc(v.text)}</div>`:''}${v.slots?`<div class="hint">${v.slots.map(esc).join(' · ')}</div>`:''}<ol style="margin:4px 0 0;padding-left:20px">${(v.options||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ol></div>`).join('')}</div></div>`;if(!it.options)return '';const o=it.slots?`<div class="hint">Blanks: ${it.slots.map(esc).join(' · ')}</div>`:'';return `<div style="margin-top:14px;padding:12px;border:1px dashed var(--gold);border-radius:12px"><div class="k" style="font-size:14px">👁 OPTIONS (students see these shuffled, except tap-the-word)</div>${o}<ol style="font-size:22px;margin:6px 0 0">${it.options.map(x=>`<li>${esc(x)}</li>`).join('')}</ol></div>`}
+function share(){if(SL[j].intro)return;stop();mode='pin';EXT=false;left=SL[j].read?H.readtime:H.items[SL[j].i].time;draw();T=setInterval(()=>{left--;tick();if(left<=0)stop()},1000)}
 function tick(){const e=$('#cd');if(!e)return;e.textContent=left>0?'⏱ '+left+'s':"⏰ Time's up";e.classList.toggle('low',left<=10)}
 addEventListener('keydown',e=>{if(!H||e.target.tagName==='INPUT')return;if(e.key==='ArrowRight')mv(1);else if(e.key==='ArrowLeft')mv(-1);else if(e.key===' '){e.preventDefault();share()}else if(/^[lL]$/.test(e.key))setM('list');else if(/^[aA]$/.test(e.key))setM('ans')});
-if(!window.QZ)document.body.innerHTML='<p style="padding:30px">No quiz file (current.js) found.</p>';
-else (async()=>{const p=sessionStorage.getItem('ce2pin');if(p){const d=await dec(p,QZ.host);if(d){H=d;return draw()}}gate()})();
+function picker(){const L=[...Array(10).keys()].map(i=>`<a href="?q=${i+1}${location.search.includes('demo')?'&demo':''}" style="display:block;padding:16px;margin:8px 0;border-radius:14px;background:#2a2442;color:#fff;text-decoration:none;font-weight:800;font-size:20px;text-align:center">📝 Quiz ${i+1}</a>`).join('');document.body.innerHTML=`<div style="max-width:420px;margin:30px auto;padding:0 16px;font-family:system-ui;color:#fff"><h2 style="text-align:center">Quiz host · choose a quiz</h2>${L}</div>`;document.body.style.background='#151225'}
+if(!window.QZ)picker();
+else (async()=>{const p=SS.get('ce2pin');if(p){const d=await dec(p,QZ.host);if(d){H=d;build();return draw()}}gate()})();
 </script></body></html>
