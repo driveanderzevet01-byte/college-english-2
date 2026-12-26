@@ -59,7 +59,7 @@ function tc(t,o={}){const size=o.size||16,lh=size*1.45,pad=o.pad||0,dpr=Math.min
  lines.forEach((l,i)=>x.fillText(l,pad,pad+i*lh+lh/2));
  if(o.wm&&NAME){x.save();x.globalAlpha=.07;x.fillStyle='#fff';x.font='700 14px system-ui';x.rotate(-.25);for(let y=0;y<H+200;y+=70)for(let xx=-100;xx<W;xx+=220)x.fillText(NAME,xx,y);x.restore()}return c}
 const box=(tag,cls,kids=[])=>{const e=document.createElement(tag);if(cls)e.className=cls;kids.forEach(k=>e.appendChild(k));return e};
-const META=i=>(QZ.meta||[])[i]||{},SECS=QZ.secs&&QZ.secs.length?QZ.secs:[{id:'',icon:'📝',intro:''}];
+const META=i=>((window.QZ&&QZ.meta)||[])[i]||{},SECS=window.QZ&&QZ.secs&&QZ.secs.length?QZ.secs:[{id:'',icon:'📝',intro:''}];
 const secOf=i=>Math.max(0,SECS.findIndex(s=>s.id===META(i).sec));
 const done=i=>Z.ans[i]!==undefined;
 const isOpen=i=>P[i]&&!done(i);
