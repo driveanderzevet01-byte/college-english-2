@@ -25,7 +25,7 @@ input{width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);ba
 .opts{display:grid;gap:8px;margin-top:8px}.opts button{text-align:left}.opts .r{border-color:var(--ok);background:#173d33}.opts .w{border-color:var(--bad);background:#43202a}
 .res div{padding:6px 0;border-bottom:1px solid var(--card2);font-size:14px}
 .tag{font-size:11px;padding:2px 7px;border-radius:99px;background:var(--card2);color:var(--mut);margin-left:6px}
-</style></head><body><div class="wrap" style="padding-bottom:0;margin-bottom:-14px"><div id="ce2notif"></div></div><div class="wrap" id="app"></div>
+</style></head><body><div class="wrap" id="app"></div>
 <script>
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const g=(k,d)=>{try{const v=localStorage.getItem('ce2vd_'+k);return v?JSON.parse(v):d}catch(e){return d}};const sv=(k,v)=>{try{localStorage.setItem('ce2vd_'+k,JSON.stringify(v))}catch(e){}};

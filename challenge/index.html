@@ -19,7 +19,6 @@ details summary{cursor:pointer;color:var(--acc2)}
 </style></head><body><div class="wrap">
 <div class="row"><a href="../index.html"><button>← CE2 home</button></a><span style="flex:1"></span><span class="mut" id="who"></span></div>
 <h1>🏆 Weekly Challenges</h1>
-<div id="ce2notif"></div>
 <div id="app"><div class="card mut">Loading…</div></div>
 </div>
 <script src="../config.js"></script>
@@ -91,7 +90,6 @@ const CH_RULES=['⏱ Light–medium effort: about 1–2 h of work per person, ma
  '📎 Submit here before the deadline: file (any type, max 25 MB) and/or the post link. You can replace it until the deadline.'];
 const CH_WARN='⚠️ DO NOT MAKE OTHER MEMBERS DO YOUR JOB. Each member does their own part. If your name is in the credits but you did not do your part, you get 0 for this challenge.';
 </script>
-<script src="../notif.js"></script>
 <script>
 const $=s=>document.querySelector(s),esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const API=window.CE2_API||'';let ACC=null;try{ACC=JSON.parse(localStorage.getItem('ce2vd_acct')||'null')}catch(e){}
@@ -99,14 +97,18 @@ let N=null,W=null,draft=null;
 const ML={I:'Individual',P:'Pair',G:'Group'},MI={I:'👤',P:'👥',G:'👨‍👩‍👧'};
 const fmt=t=>new Date(t).toLocaleString('en-GB',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Jakarta'});
 const left=t=>{const d=t-Date.now();if(d<=0)return 'closed';const h=d/36e5;return h<48?Math.ceil(h)+' h left':Math.ceil(h/24)+' days left'};
-async function get(){const r=await fetch(API+'?a=notif&name='+encodeURIComponent(ACC.name)+'&pin='+encodeURIComponent(ACC.pin));return r.json()}
-async function post(o){const r=await fetch(API,{method:'POST',body:JSON.stringify({...o,name:ACC.name,pin:ACC.pin})});return r.json()}
-const ERR={busy:w=>'Already in another team this week: '+(w||[]).join(', '),indiv:()=>'You have used all 4 individual slots.',repeat:()=>'You have already teamed with exactly these people 3 times. Change at least 1 member.',size:()=>'Wrong number of members.',dup:()=>'The same person is selected twice.',closed:()=>'The deadline has passed.',auth:()=>'Please log in again.',name:()=>'Unknown name.',nochallenge:()=>'Choose a challenge first.',submitted:()=>'Already submitted: you can\'t disband now.',extra:()=>'A 6th member is only possible in a group of 5.'};
+async function get(){const r=await fetch(API+'?a=chstate&name='+encodeURIComponent(ACC.name)+'&pin='+encodeURIComponent(ACC.pin));return r.json()}
+async function post(o){for(let k=0;k<3;k++){const r=await fetch(API,{method:'POST',body:JSON.stringify({...o,name:ACC.name,pin:ACC.pin})});const d=await r.json();if(d.err!=='busy')return d;await new Promise(z=>setTimeout(z,1500*(k+1)))}return {err:'busy'}}
+const ERR={taken:w=>'Already in another team this week: '+(w||[]).join(', '),busy:()=>'The server is busy. Wait a few seconds and try again.',indiv:()=>'You have used all 4 individual slots.',repeat:()=>'You have already teamed with exactly these people 3 times. Change at least 1 member.',size:()=>'Wrong number of members.',dup:()=>'The same person is selected twice.',closed:()=>'The deadline has passed.',auth:()=>'Please log in again.',name:()=>'Unknown name.',nochallenge:()=>'Choose a challenge first.',submitted:()=>'Already submitted: you can\'t disband now.',extra:()=>'A 6th member is only possible in a group of 5.',upload:()=>'Upload failed. Try a smaller file or paste a link.'};
 const errMsg=d=>(ERR[d.err]||(()=>'Something went wrong ('+d.err+').'))(d.who);
+const CK='ce2vd_cscache';
+function show(){if(document.activeElement&&/SELECT|TEXTAREA|INPUT/.test(document.activeElement.tagName))return;W?week(W):home()}
 async function load(){if(!API||!ACC){$('#app').innerHTML='<div class="card">Log in on the CE2 home page first.</div>';return}
- $('#who').textContent=ACC.name;try{N=await get()}catch(e){$('#app').innerHTML='<div class="card">No connection. Try again.</div>';return}
- if(N.err){$('#app').innerHTML='<div class="card">'+esc(errMsg(N))+'</div>';return}
- if(window.ce2NotifRender)ce2NotifRender(N);W?week(W):home()}
+ $('#who').textContent=ACC.name;
+ if(!N){try{const c=JSON.parse(localStorage.getItem(CK)||'null');if(c&&c.who===ACC.name){N=c.d;show()}}catch(e){}}
+ let d;try{d=await get()}catch(e){if(!N)$('#app').innerHTML='<div class="card">No connection. Try again.</div>';return}
+ if(d.err){$('#app').innerHTML='<div class="card">'+esc(errMsg(d))+'</div>';return}
+ N=d;try{localStorage.setItem(CK,JSON.stringify({who:ACC.name,d}))}catch(e){}if(!draft)show()}
 const myTeam=w=>N.teams.find(t=>t.w==w);
 const me=()=>ACC.name.toLowerCase();
 function status(w){const t=myTeam(w),dl=N.dl[w];if(t&&t.sub)return `<span class="chip ok">✅ submitted v${t.sub.ver}</span>`;if(Date.now()>dl)return '<span class="chip">closed</span>';if(t)return t.ch?'<span class="chip gold">✏️ in progress</span>':'<span class="chip gold">👥 team ready · choose a challenge</span>';return '<span class="chip">not started</span>'}
