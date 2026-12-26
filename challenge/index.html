@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CE2 Weekly Challenges</title>
+<style>
+:root{--bg:#0d1222;--card:#161d33;--card2:#1d2642;--line:#3a4680;--acc:#7c83ff;--acc2:#a5abff;--txt:#e7e9f5;--mut:#9aa3c7;--ok:#3ecf8e;--bad:#ff6b7a;--gold:#ffc857}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.wrap{max-width:760px;margin:0 auto;padding:14px 14px 80px}h1{font-size:21px;margin:6px 0}h2{font-size:17px;margin:0 0 8px}.mut{color:var(--mut);font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:10px 0}
+button,select,textarea,input{font:inherit;color:var(--txt);background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+button{cursor:pointer}button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}button:disabled{opacity:.45;cursor:not-allowed}
+select,textarea,input{width:100%;margin:4px 0}textarea{min-height:90px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.chip{display:inline-block;border-radius:999px;padding:3px 10px;font-size:12px;background:var(--card2);border:1px solid var(--line)}
+.ok{color:var(--ok)}.bad{color:var(--bad)}.gold{color:var(--gold)}
+.wk{cursor:pointer}.wk:hover{border-color:var(--acc)}
+.modes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.modes button{padding:16px 6px;font-weight:700}
+.chc{cursor:pointer;border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0;background:var(--card2)}.chc.on{border-color:var(--gold);background:#2a2442}
+.chc ul{margin:6px 0 0;padding-left:20px}.warn{background:#3d1a2255;border:1px solid #ff6b7a88;border-radius:12px;padding:10px;font-size:14px;margin:10px 0}
+details summary{cursor:pointer;color:var(--acc2)}
+</style></head><body><div class="wrap">
+<div class="row"><a href="../index.html"><button>← CE2 home</button></a><span style="flex:1"></span><span class="mut" id="who"></span></div>
+<h1>🏆 Weekly Challenges</h1>
+<div id="ce2notif"></div>
+<div id="app"><div class="card mut">Loading…</div></div>
+</div>
+<script src="../config.js"></script>
+<script>const CH={
+2:{t:'SV agreement · sentence types · backing opinions with facts',c:{
+ I:['Hot Take Reel','Reel 45–60 s',['1 unpopular opinion (e.g. "Nasi Padang is overrated")','3 facts with sources shown on screen','at least 1 simple, 1 compound and 1 complex sentence']],
+ P1:['Fact or Cap','6 IG Stories + 1 reveal',['6 Story polls: 3 real facts + 3 believable fakes','1 reveal Story with the evidence for each','all sentences with correct subject–verb agreement']],
+ P2:['Caption Doctor','Carousel, 6 slides',['5 real SV-agreement errors you found (signs, menus, captions)','each: before → after + a 1-line rule','1 cover slide']],
+ G1:['Grammar Police','Comedy skit Reel 60–90 s',['2 "arrests" per member (each = 1 real SV error)','every error fixed on screen','everyone appears or voices a role']],
+ G2:['Campus Myth Busters','Reel 60–90 s or carousel 8 slides',['2 campus myths tested','data from at least 5 people per member','verdict: 3 sentences backed by facts']]}},
+3:{t:'Reported speech · interviewing · discovering success',c:{
+ I:['Success Glow-Up','Carousel, 6 slides',['interview 1 person you admire','4 quotes: direct speech → reported speech','1 takeaway slide in your own words']],
+ P1:['Vox Pop: "What\'s success?"','Reel 60–90 s',['4 interviewees (strangers, staff, seniors)','retell every answer in reported speech','1 sentence comparing their answers']],
+ P2:['Lost in Translation','Reel 60 s + 1 slide',['partner A tells a 30-s story, partner B reports it','1 slide marking 5 tense/adverb changes (e.g. today → that day)']],
+ G1:['Tea Spill News','Gossip-show Reel 60–90 s',['fake celebrity or campus drama (keep it kind, no real people)','3 reported statements per member','tense/adverb changes shown in captions']],
+ G2:['Success Map','Carousel, 1 slide per member + 1',['1 interviewee per member (senior, seller, lecturer…)','3 reported quotes each','last slide: the pattern you found']]}},
+5:{t:'Hypothesizing · persuasive text · general English',c:{
+ I:['Imagine If…','Reel 60 s',['spin/draw 4 random what-ifs (e.g. you found 500 kg of gold)','answer each with an if-clause (type 2)','add 1 persuasive reason to each answer']],
+ P1:['Convince Me in 30 s','2 clips × 30 s (1 per partner)',['persuade viewers to try a local spot or food','each clip uses 2 persuasion techniques, named in the caption']],
+ P2:['Would You Rather?','Reel 60–90 s',['3 dilemmas','partners argue opposite sides','every argument uses an if-clause']],
+ G1:['Shark Tank Mini','Pitch Reel 60–90 s',['1 silly but believable product','ethos + pathos + logos (label them)','2 conditional sentences per member']],
+ G2:['Campus 2035','Reel 60–90 s',['a "tour" of JIU in 2035','2 "If we had…, we would…" ideas per member']]}},
+6:{t:'Phrasal verbs · argumentative text · thesis & refutation',c:{
+ I:['Wrong Opinions Only','Carousel, 6 slides',['argue a ridiculous claim (e.g. Monday is the best day)','thesis + 2 reasons + 1 counter-argument + 1 refutation','4 phrasal verbs, underlined']],
+ P1:['Debate Duet','Split-screen Reel 60–90 s',['1 hot topic, opposite sides','each: thesis + 1 rebuttal','6 phrasal verbs underlined in captions']],
+ P2:['Phrasal Verb Charades','Reel 60 s',['act out 8 phrasal verbs silently','reveal each with an example sentence']],
+ G1:['Courtroom Drama','Reel 90 s',['put a habit "on trial" (e.g. procrastinating)','roles for everyone; 2 arguments + 1 rebuttal in total','2 phrasal verbs per member']],
+ G2:['Myth vs Argument','Carousel, 1 slide per member + 2',['1 viral claim (cover slide)','1 counter-argument per member','final verdict slide']]}},
+10:{t:'Time markers · narrative · affixes',c:{
+ I:['Storytime','Reel 60 s',['"my worst day ever" (real or made up)','6 time markers shown on screen','clear beginning, middle and end']],
+ P1:['Affix Glow-Up','Carousel, 6 slides',['5 root words','4 forms each (e.g. happy → unhappy → happiness → happily)','each in a meme caption']],
+ P2:['Reverse Story','Reel 60 s',['tell a story from the ending back to the start','6 time markers']],
+ G1:['Story Relay','Reel, 20–30 s per member',['each member films 1 part without seeing the others','3 time markers per member','moral of the story at the end']],
+ G2:['Folk Tale Remake','Reel 60–90 s',['modernise a local legend','2 affixed words per member, highlighted']]}},
+11:{t:'Past perfect (progressive) · relative & reduced relative clauses',c:{
+ I:['Plot Twist','Reel 45–60 s',['show the result first','then 4 past perfect sentences explaining what had happened']],
+ P1:['Guess Who?','3 rounds of IG Stories',['each round: 4 relative-clause clues + a poll','then the reveal']],
+ P2:['Before It Went Viral','Carousel, 6 slides',['the backstory of a viral trend','5 past perfect + 2 past perfect progressive sentences']],
+ G1:['Crime Scene JIU','Mystery Reel 90 s',['a mini mystery with a detective','2 past perfect (progressive) clues per member']],
+ G2:['Museum of Us','Carousel, 1 slide per member',['1 object per member','each: 1 reduced relative caption + 1 full relative clause']]}},
+12:{t:'Compare–contrast · inference & summarizing · referents',c:{
+ I:['Summarize in 3 Emojis','Carousel, 4 slides',['1 text (e.g. a CE2 reading)','emojis → 3 sentences → 1 sentence','last slide: referents (it, they…) highlighted']],
+ P1:['This or That?','Reel 60 s',['compare 2 things (e.g. Indomie vs Mie Sedaap)','Venn diagram with at least 3 points per side','verdict']],
+ P2:['Expectation vs Reality','Reel or carousel',['3 comparison pairs with reasons','use whereas / while / however']],
+ G1:['Silent Movie Inference','Reel 30–45 s, no dialogue',['viewers guess what is happening','2 inference clues per member, explained in the caption']],
+ G2:['Then vs Now','Carousel or Reel',['a place or trend, 10 years ago vs now','2 comparison points per member, 1 source each']]}},
+13:{t:'Parallelism · subordinators · both/either/neither/not only',c:{
+ I:['Starter Pack','IG meme (1 image) + caption',['"The CE2 student" starter pack','6 items using 4 different paired conjunctions (both…and, neither…nor…)']],
+ P1:['Two Truths & a Lie+','IG Stories, 3 rounds',['3 statements per round','every statement uses a paired conjunction']],
+ P2:['Slogan Lab','Carousel, 5 slides',['4 parallel slogans for a campus cause','1-line explanation of why each works']],
+ G1:['Rhythm Challenge','Reel 30–60 s',['a chant or rap','2 parallel lines per member']],
+ G2:['Ad Remix','Carousel, before/after',['2 real ads remixed','2 subordinator or parallel sentences per member']]}},
+14:{t:'Transitions · present perfect (continuous) · will / going to · word families',c:{
+ I:['Glow-up Check','Reel 60 s',['3 present perfect + 2 present perfect continuous sentences','2 going to + 1 will']],
+ P1:['Future Me Predictions','Reel 60–90 s',['4 predictions about each other with will / going to','each backed by evidence ("because you\'ve been…")']],
+ P2:['Word Family Tree','Carousel, 5 slides',['4 root words × 4 forms','1 example sentence per root']],
+ G1:['Synonym Swap','Reel, 1 version per member',['the same short story told by each member','each version: 5 synonyms + 3 transitions']],
+ G2:['Time Capsule','Reel 60–90 s',['a message to next year\'s CE2 students','3 sentences per member with transitions and future forms']]}},
+15:{t:'Word families · synonyms & antonyms · test skills',c:{
+ I:['TOEFL Tutor','Reel 60 s',['teach 1 test strategy','with 1 example item you wrote yourself']],
+ P1:['Vocab Battle Royale','Reel 60 s',['10 rounds of antonyms / word forms','loser does a (kind) forfeit']],
+ P2:['Fake Test Maker','Carousel, 5 slides',['4 test items with 3 distractors each','explain the trap in each']],
+ G1:['Quiz Show','Game-show Reel',['3 word families per member','4 forms each']],
+ G2:['Error Hunt','Carousel, 1 slide per member + 1',['2 real word-form mistakes per member','corrected with the rule']]}}};
+const CH_RULES=['⏱ Light–medium effort: about 1–2 h of work per person, max 2.5 h (planning, scripting, filming, editing).',
+ '🎬 Team posts end with a post-credit slide/end card: each member\'s name + job (e.g. script, filming, editing, voice).',
+ '✍️ Caption in English + 2 reflection sentences (what was hard, what you learned) + #CE2JIU.',
+ '🤝 Post on your own IG and invite the class account as a Collab (Tag people → Invite collaborator). Or upload the file here if you prefer not to post.',
+ '📎 Submit here before the deadline: file (any type, max 25 MB) and/or the post link. You can replace it until the deadline.'];
+const CH_WARN='⚠️ DO NOT MAKE OTHER MEMBERS DO YOUR JOB. Each member does their own part. If your name is in the credits but you did not do your part, you get 0 for this challenge.';
+</script>
+<script src="../notif.js"></script>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const API=window.CE2_API||'';let ACC=null;try{ACC=JSON.parse(localStorage.getItem('ce2vd_acct')||'null')}catch(e){}
+let N=null,W=null,draft=null;
+const ML={I:'Individual',P:'Pair',G:'Group'},MI={I:'👤',P:'👥',G:'👨‍👩‍👧'};
+const fmt=t=>new Date(t).toLocaleString('en-GB',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Jakarta'});
+const left=t=>{const d=t-Date.now();if(d<=0)return 'closed';const h=d/36e5;return h<48?Math.ceil(h)+' h left':Math.ceil(h/24)+' days left'};
+async function get(){const r=await fetch(API+'?a=notif&name='+encodeURIComponent(ACC.name)+'&pin='+encodeURIComponent(ACC.pin));return r.json()}
+async function post(o){const r=await fetch(API,{method:'POST',body:JSON.stringify({...o,name:ACC.name,pin:ACC.pin})});return r.json()}
+const ERR={busy:w=>'Already in another team this week: '+(w||[]).join(', '),indiv:()=>'You have used all 4 individual slots.',repeat:()=>'You have already teamed with exactly these people 3 times. Change at least 1 member.',size:()=>'Wrong number of members.',dup:()=>'The same person is selected twice.',closed:()=>'The deadline has passed.',auth:()=>'Please log in again.',name:()=>'Unknown name.',nochallenge:()=>'Choose a challenge first.',submitted:()=>'Already submitted: you can\'t disband now.',extra:()=>'A 6th member is only possible in a group of 5.'};
+const errMsg=d=>(ERR[d.err]||(()=>'Something went wrong ('+d.err+').'))(d.who);
+async function load(){if(!API||!ACC){$('#app').innerHTML='<div class="card">Log in on the CE2 home page first.</div>';return}
+ $('#who').textContent=ACC.name;try{N=await get()}catch(e){$('#app').innerHTML='<div class="card">No connection. Try again.</div>';return}
+ if(N.err){$('#app').innerHTML='<div class="card">'+esc(errMsg(N))+'</div>';return}
+ if(window.ce2NotifRender)ce2NotifRender(N);W?week(W):home()}
+const myTeam=w=>N.teams.find(t=>t.w==w);
+const me=()=>ACC.name.toLowerCase();
+function status(w){const t=myTeam(w),dl=N.dl[w];if(t&&t.sub)return `<span class="chip ok">✅ submitted v${t.sub.ver}</span>`;if(Date.now()>dl)return '<span class="chip">closed</span>';if(t)return t.ch?'<span class="chip gold">✏️ in progress</span>':'<span class="chip gold">👥 team ready · choose a challenge</span>';return '<span class="chip">not started</span>'}
+function home(){W=null;window.scrollTo(0,0);
+ $('#app').innerHTML=`<div class="card"><details><summary><b>📌 Rules (read once)</b></summary><ul>${CH_RULES.map(r=>`<li style="margin:6px 0">${esc(r)}</li>`).join('')}</ul><div class="warn">${esc(CH_WARN)}</div>
+ <p class="mut">Choose Individual, Pair (2) or Group (3–5) each week. Individual: max 4 times in the semester. The exact same pair/group: max 3 times.</p></details>
+ <div class="row" style="margin-top:8px"><span class="chip">👤 Individual slots left: ${Math.max(0,4-N.indiv)}/4</span></div></div>
+ ${Object.keys(CH).map(w=>`<div class="card wk" data-w="${w}"><div class="row"><b style="flex:1">Week ${w}</b>${status(w)}</div><div class="mut">${esc(CH[w].t)}</div><div class="mut">⏰ Due ${fmt(N.dl[w])} · ${left(N.dl[w])}</div></div>`).join('')}`;
+ document.querySelectorAll('.wk').forEach(d=>d.onclick=()=>week(+d.dataset.w))}
+function chCard(w,id,on,canPick){const c=CH[w].c[id];return `<div class="chc ${on?'on':''}" data-id="${id}"><div class="row"><b style="flex:1">${id} · ${esc(c[0])}</b><span class="chip">${esc(c[1])}</span></div><ul>${c[2].map(x=>`<li>${esc(x)}</li>`).join('')}</ul>${canPick&&!on?'<div class="mut" style="margin-top:6px">Tap to choose this one</div>':''}</div>`}
+function noteBox(w,t){return `<div class="card"><details><summary>💬 Private note to lecturer</summary><p class="mut">Only your lecturer can read this.</p><textarea id="nt" placeholder="Your message"></textarea><button id="ns">Send note</button> <span id="nm" class="mut"></span></details></div>`}
+function bindNote(w,t){$('#ns').onclick=async()=>{const v=$('#nt').value.trim();if(!v)return;$('#ns').disabled=true;const d=await post({a:'chnote',w,team:t?t.id:'',note:v});$('#ns').disabled=false;$('#nm').textContent=d.ok?'✅ Sent':'Could not send';if(d.ok)$('#nt').value=''}}
+function week(w){W=w;window.scrollTo(0,0);const t=myTeam(w),dl=N.dl[w],closed=Date.now()>dl;let h=`<div class="row"><button id="bk">← All weeks</button></div><h2 style="margin-top:12px">Week ${w} · ${esc(CH[w].t)}</h2><div class="mut">⏰ Due ${fmt(dl)} · ${left(dl)}</div>`;
+ if(!t){
+  if(closed){$('#app').innerHTML=h+`<div class="card">This week is closed.</div>`+noteBox(w);$('#bk').onclick=home;bindNote(w);return}
+  h+=`<div class="card"><h2>1 · How will you do it?</h2><div class="modes"><button data-m="I" ${N.indiv>=4?'disabled':''}>👤 Individual<div class="mut">${Math.max(0,4-N.indiv)}/4 left</div></button><button data-m="P">👥 Pair<div class="mut">2 people</div></button><button data-m="G">👨‍👩‍👧 Group<div class="mut">3–5 people</div></button></div><div id="pick"></div></div>
+  <div class="card"><h2>Challenges this week</h2>${Object.keys(CH[w].c).map(id=>chCard(w,id,false,false)).join('')}</div>`;
+  $('#app').innerHTML=h+noteBox(w);$('#bk').onclick=home;bindNote(w);
+  document.querySelectorAll('.modes button').forEach(b=>b.onclick=()=>{draft={mode:b.dataset.m,members:b.dataset.m==='P'?['']:b.dataset.m==='G'?['','']:[],extra:''};document.querySelectorAll('.modes button').forEach(x=>x.classList.toggle('pri',x===b));pick(w)});return}
+ const all=t.members.concat(t.extra&&t.xs!=='denied'?[t.extra]:[]),iAmExtra=t.extra&&t.extra.toLowerCase()===me();
+ h+=`<div class="card"><h2>${MI[t.mode]} Your ${ML[t.mode].toLowerCase()}${t.mode==='I'?'':' team'}</h2><div>${t.members.map(esc).join(' · ')}</div>
+ ${t.extra?`<div class="mut" style="margin-top:6px">6th member: <b>${esc(t.extra)}</b> · ${t.xs==='pending'?'<span class="gold">⏳ waiting for lecturer approval</span>':t.xs==='approved'?'<span class="ok">✅ approved</span>':'<span class="bad">❌ not approved</span>'}</div>`:''}
+ <div class="mut" style="margin-top:6px">Created by ${esc(t.by)}</div>
+ ${closed?'':`<div class="row" style="margin-top:10px">${t.by.toLowerCase()!==me()?'<button id="lv">🙅 Not me / leave</button>':''}${!t.sub?'<button id="db">🗑 Disband</button>':''}</div>`}</div>`;
+ const ids=t.mode==='I'?['I']:t.mode==='P'?['P1','P2']:['G1','G2'];
+ h+=`<div class="card"><h2>2 · ${t.ch?'Your challenge':'Choose your challenge'}</h2>${ids.map(id=>chCard(w,id,t.ch===id,!closed&&!t.sub)).join('')}${t.mode!=='I'?`<div class="warn">${esc(CH_WARN)}</div>`:''}</div>`;
+ if(t.ch){h+=`<div class="card"><h2>3 · Submit</h2>${t.sub?`<p class="ok">✅ Submitted v${t.sub.ver} · ${fmt(t.sub.at)}</p>${t.sub.file?`<p>📎 <a href="${esc(t.sub.file)}" target="_blank" style="color:var(--acc2)">your file</a></p>`:''}${t.sub.text?`<p class="mut" style="white-space:pre-wrap">${esc(t.sub.text)}</p>`:''}${t.sub.score!==''&&t.sub.score!=null?`<p>🏅 Score: <b>${esc(t.sub.score)}</b></p>`:''}${t.sub.fb?`<p>💬 ${esc(t.sub.fb)}</p>`:''}`:''}
+  ${closed?'<p class="mut">The deadline has passed.</p>':`<label class="mut">File (any type, max 25 MB): photo, video, PDF, slides…</label><input type="file" id="ff"><label class="mut">Post link(s) + details (who did what, anything your lecturer should know)</label><textarea id="ft" placeholder="https://www.instagram.com/reel/…">${esc(t.sub?t.sub.text:'')}</textarea><button class="pri" id="sb">${t.sub?'Replace submission':'Submit'} ▸</button> <span id="sm" class="mut"></span>`}</div>`}
+ $('#app').innerHTML=h+noteBox(w,t);$('#bk').onclick=home;bindNote(w,t);
+ if($('#lv'))$('#lv').onclick=async()=>{if(!confirm('Leave this team? Do this only if you are not in it.'))return;const d=await post({a:'chleave',w,team:t.id});if(d.err)alert(errMsg(d));load()};
+ if($('#db'))$('#db').onclick=async()=>{if(!confirm('Disband this team for everyone?'))return;const d=await post({a:'chdisband',w,team:t.id});if(d.err)alert(errMsg(d));load()};
+ if(!closed&&!t.sub)document.querySelectorAll('.chc').forEach(c=>c.onclick=async()=>{if(c.dataset.id===t.ch)return;const d=await post({a:'chpick',w,team:t.id,ch:c.dataset.id});if(d.err)alert(errMsg(d));load()});
+ if($('#sb'))$('#sb').onclick=async()=>{const f=$('#ff').files[0],tx=$('#ft').value.trim();if(!f&&!tx){alert('Add a file or a link.');return}
+  if(f&&f.size>25*1048576){alert('File is bigger than 25 MB. Upload it to Drive/YouTube/IG and paste the link instead.');return}
+  $('#sb').disabled=true;$('#sm').textContent=f?'Uploading… keep this page open':'Sending…';
+  let file=null;if(f){const b64=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(String(fr.result).split(',')[1]);fr.readAsDataURL(f)});file={name:f.name,type:f.type,data:b64}}
+  try{const d=await post({a:'chsubmit',w,team:t.id,text:tx,file});if(d.err){alert(errMsg(d));$('#sb').disabled=false;$('#sm').textContent='';return}$('#sm').textContent='✅ Submitted';load()}catch(e){$('#sb').disabled=false;$('#sm').textContent='Upload failed. Try a smaller file or paste a link.'}}}
+function pick(w){const d=draft,taken=(N.taken[w]||[]).map(x=>x.toLowerCase()),names=N.names.filter(n=>n.toLowerCase()!==me()&&!taken.includes(n.toLowerCase()));
+ const used=()=>d.members.concat([d.extra]).filter(Boolean).map(x=>x.toLowerCase());
+ const sel=(v,i,ph)=>`<select data-i="${i}"><option value="">${ph}</option>${names.filter(n=>n===v||!used().includes(n.toLowerCase())).map(n=>`<option ${n===v?'selected':''}>${esc(n)}</option>`).join('')}</select>`;
+ const full=[ACC.name].concat(d.members.filter(Boolean)),key=full.map(x=>x.toLowerCase()).sort().join('|');
+ const rep=d.mode!=='I'&&d.members.every(Boolean)?(N.repeats.find(r=>r.members.map(x=>x.toLowerCase()).sort().join('|')===key)||{n:0}).n:0;
+ let h='';
+ if(d.mode==='I')h=`<p>Just you. This uses 1 of your 4 individual slots.</p>`;
+ else{h=`<p class="mut" style="margin-top:12px">You: <b>${esc(ACC.name)}</b>. Choose your teammate${d.mode==='G'?'s':''}. People already in a team this week are not listed.</p>${d.members.map((v,i)=>sel(v,i,'Choose member '+(i+2))).join('')}`;
+  if(d.mode==='G')h+=`<div class="row">${d.members.length<4?'<button id="add">+ Add member</button>':''}${d.members.length>2?'<button id="rm">− Remove last</button>':''}</div>`;
+  if(d.mode==='G'&&d.members.length===4)h+=`<details style="margin-top:8px" ${d.extra?'open':''}><summary>Need a 6th member? (needs lecturer approval)</summary>${sel(d.extra,'x','No 6th member')}</details>`;
+  if(rep>=3)h+=`<p class="bad">You have already teamed with exactly these people 3 times. Change at least 1 member.</p>`;else if(rep)h+=`<p class="gold">You have teamed with exactly these people ${rep}× (max 3).</p>`}
+ const ready=d.members.every(Boolean)&&rep<3;
+ h+=`<button class="pri" id="mk" ${ready?'':'disabled'} style="margin-top:10px">Confirm ${ML[d.mode].toLowerCase()} ▸</button> <span id="mm" class="mut"></span>`;
+ $('#pick').innerHTML=h;
+ document.querySelectorAll('#pick select').forEach(s=>s.onchange=()=>{if(s.dataset.i==='x')d.extra=s.value;else d.members[+s.dataset.i]=s.value;pick(w)});
+ if($('#add'))$('#add').onclick=()=>{d.members.push('');pick(w)};if($('#rm'))$('#rm').onclick=()=>{d.members.pop();d.extra='';pick(w)};
+ $('#mk').onclick=async()=>{$('#mk').disabled=true;$('#mm').textContent='Saving…';const r=await post({a:'chteam',w,mode:d.mode,members:d.members,extra:d.extra});if(r.err){$('#mm').textContent='';alert(errMsg(r));load();return}draft=null;load()}}
+load();
+</script></body></html>
