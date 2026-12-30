@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>College English 2 – Vocabulary Drill</title>
+<title>College English 2</title>
 <script src="config.js"></script>
 <style>
 :root{--bg:#0d1222;--card:#161d33;--card2:#1d2642;--line:#3a4680;--acc:#7c83ff;--acc2:#a5abff;--txt:#e7e9f5;--mut:#9aa3c7;--ok:#3ecf8e;--bad:#ff6b7a;--gold:#ffc857}
@@ -18,21 +18,33 @@ button.sec{background:var(--card2);border:1px solid var(--line);font-weight:500}
 .badge{display:inline-block;background:#2a2340;border:1px solid var(--gold);color:var(--gold);border-radius:999px;padding:4px 10px;margin:3px;font-size:13px}
 .msg{margin-top:8px;font-size:14px}
 details summary{cursor:pointer;color:var(--acc2)}
+.blk{margin:22px 0 6px}.bh{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--gold);font-weight:700;margin:0 4px 6px}
+a.row{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--txt);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:8px 0}
+a.row span{flex:0 0 32px;height:32px;border-radius:9px;display:grid;place-items:center;background:var(--card2);font-weight:800}a.row b{flex:1;font-weight:600}a.row i{font-style:normal;color:var(--mut);font-size:20px}
+a.row.off{opacity:.5;cursor:default}a.row.off i{font-size:12px}a.row:hover:not(.off){border-color:var(--acc)}
 </style></head><body><div class="wrap">
-<h1>College English 2 · Vocabulary Drill</h1><div class="mut">100 words + 50 questions a day · Boss Quiz every 3 days</div>
+<h1>College English 2</h1><div class="mut">Jakarta International University · Even semester 2026/2027</div>
+<div class="blk"><div class="bh">👤 Me</div>
 <div class="card" id="who"></div>
-<div class="card"><a href="challenge/index.html"><button>🏆 Weekly Challenges</button></a></div>
-<div class="card"><div class="stats" id="st"></div><div id="bd" style="margin-top:10px"></div></div>
-<div class="card"><a href="me/index.html"><button>📊 My Dashboard · progress, streak, reminders, codes</button></a></div>
-<div class="card"><a href="quiz/index.html"><button>📝 Weekly Quiz</button></a></div>
-<div class="card"><a href="practice/practice/index.html"><button>📚 Reading & Listening Practice · Texts 81–110</button></a></div>
-<div class="card"><label>🧱 Basic skills</label><a href="pos/index.html"><button class="sec">🧩 9 Parts of Speech</button></a><a href="tenses/index.html"><button class="sec">⏳ 9 Basic Tenses</button></a></div>
-<div class="card"><a href="graph/index.html"><button>📊 Meeting 1 · My Holiday Graph</button></a></div>
-<div class="card"><label>🗺️ Dungeon games (TOEFL Writing · Listening · Reading)</label><a href="writing/index.html"><button class="sec">🐉 Writing Dungeon</button></a><a href="listening/index.html"><button class="sec">🧜‍♀️ Listening Dungeon</button></a><a href="reading/index.html"><button class="sec">🦁 Reading Dungeon</button></a></div>
-<div class="card"><label>Team portals</label><a href="rooms/index.html"><button class="sec">🌀 Enter your team's chat room</button></a></div>
-<div class="card"><label>📖 Vocabulary Drill · Select Day</label><select id="day"></select><button onclick="go()">Start ▶</button><div class="msg" id="dm"></div></div>
-<div class="card"><details><summary>Changed phone or browser? Restore progress</summary><p class="mut">Type your name exactly as before and paste your latest Day completion code.</p><input id="rc" placeholder="e.g. D7-46-ABC123"><button class="sec" onclick="restore()">Restore</button><div class="msg" id="rm"></div></details></div>
-<div class="card"><details id="tch"><summary>Lecturer: check a code</summary><input id="tn" placeholder="Student full name" style="margin:8px 0"><input id="tc" placeholder="Code, e.g. D7-46-ABC123 or B9-18-XYZ789"><button class="sec" onclick="verify()">Verify</button><div class="msg" id="tm"></div><div class="row" style="margin-top:8px;gap:6px;display:flex"><a href="teacher/index.html" style="flex:1"><button class="sec">🧙 Dashboard</button></a><a href="quest/index.html" style="flex:1"><button class="sec">🗺️ Quest Map</button></a></div></details></div>
+<div class="card"><div class="stats" id="st"></div><div id="bd" style="margin-top:10px"></div>
+<a href="me/index.html"><button>📊 My Dashboard · progress, streak, reminders, codes</button></a>
+<a href="rooms/index.html"><button class="sec">🌀 My team's chat room</button></a>
+<details style="margin-top:12px"><summary>Changed phone or browser? Restore progress</summary><p class="mut">Type your name exactly as before and paste your latest Day completion code.</p><input id="rc" placeholder="e.g. D7-46-ABC123"><button class="sec" onclick="restore()">Restore</button><div class="msg" id="rm"></div></details></div></div>
+<div class="blk"><div class="bh">⚡ Main activities</div>
+<div class="card"><label>📖 Vocabulary Drill · select day</label><div class="mut" style="margin-bottom:8px">100 words + 50 questions a day · Boss Quiz every 3 days</div><select id="day"></select><button onclick="go()">Start ▶</button><div class="msg" id="dm"></div></div>
+<a class="row" href="practice/practice/index.html"><span>📚</span><b>Reading & Listening Practice</b><i>›</i></a>
+<a class="row" href="quiz/index.html"><span>📝</span><b>Weekly Quiz</b><i>›</i></a>
+<a class="row" href="challenge/index.html"><span>🏆</span><b>Weekly Challenge</b><i>›</i></a></div>
+<div class="blk"><div class="bh">🧱 Basics</div>
+<a class="row" href="pos/index.html"><span>🧩</span><b>9 Parts of Speech</b><i>›</i></a>
+<a class="row" href="tenses/index.html"><span>⏳</span><b>9 Basic Tenses</b><i>›</i></a>
+<a class="row off"><span>🎡</span><b>Spin the Wheel</b><i>soon</i></a></div>
+<div class="blk"><div class="bh">📘 Learning materials</div>
+<a class="row" href="topics/t7.html"><span>7</span><b>Topic 7 · Discover Success</b><i>›</i></a>
+<a class="row" href="topics/t8.html"><span>8</span><b>Topic 8 · Growth Mindset</b><i>›</i></a>
+<a class="row" href="topics/t9.html"><span>9</span><b>Topic 9 · Resilience</b><i>›</i></a>
+<a class="row" href="topics/t10.html"><span>10</span><b>Topic 10 · Is AI Better Than Me?</b><i>›</i></a></div>
+<div class="card"><details id="tch"><summary>Lecturer: check a code</summary><input id="tn" placeholder="Student full name" style="margin:8px 0"><input id="tc" placeholder="Code, e.g. D7-46-ABC123 or B9-18-XYZ789"><button class="sec" onclick="verify()">Verify</button><div class="msg" id="tm"></div><div class="row" style="margin-top:8px;gap:6px;display:flex"><a href="teacher/index.html" style="flex:1"><button class="sec">🧙 Dashboard</button></a><a href="quest/index.html" style="flex:1"><button class="sec">🗺️ Quest Map</button></a><a href="teacher/decks.html" style="flex:1"><button class="sec">📽️ Decks</button></a></div></details></div>
 </div>
 <script>
 const DAYS=40;const BOSS=d=>(d%3===0&&d<=18)||[20,23,26,29,32,35,38,40].includes(d);
