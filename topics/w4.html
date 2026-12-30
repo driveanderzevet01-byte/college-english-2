@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CE2 · Week 4 · Learning Kit</title>
+<style>
+:root{--bg:#0d1222;--card:#161d33;--card2:#1d2642;--line:#3a4680;--acc:#7c83ff;--acc2:#a5abff;--txt:#e7e9f5;--mut:#9aa3c7;--ok:#3ecf8e;--bad:#ff6b7a;--gold:#ffc857}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;-webkit-user-select:none;user-select:none}
+textarea,input{-webkit-user-select:text;user-select:text}
+.wrap{max-width:800px;margin:0 auto;padding:14px 14px 90px}h1{font-size:22px;margin:4px 0}h2{font-size:19px;margin:0 0 8px}h3{font-size:16.5px;margin:16px 0 6px;color:var(--acc2)}
+.mut{color:var(--mut);font-size:14px}.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0;position:relative}
+section.sec{border-left:4px solid var(--acc);padding-left:12px;margin:22px 0}section.sec>h2{color:var(--gold)}
+button,select,textarea,input{font:inherit;color:var(--txt);background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:9px 13px}button{cursor:pointer}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}button:disabled{opacity:.5;cursor:not-allowed}textarea{width:100%;min-height:120px;margin:6px 0}input.fill{width:170px;padding:6px 10px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:5}.tabs button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.sub{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}.sub button{font-size:14px;padding:7px 11px}.sub button.on{border-color:var(--gold);color:var(--gold)}
+.ex{background:#11172b;border-left:3px solid var(--acc);border-radius:8px;padding:6px 10px;margin:6px 0}.ex b{color:var(--gold)}
+.ok-l{color:var(--ok)}.bad-l{color:var(--bad)}.pair{background:#11172b;border-radius:8px;padding:6px 10px;margin:6px 0;font-size:15px}
+table{width:100%;border-collapse:collapse;font-size:14.5px}th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}th{background:var(--card2);color:var(--acc2)}
+.case{background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:14px;margin:14px 0}.case h3{margin-top:0;color:var(--gold)}
+.q{border-top:1px solid var(--line);padding:10px 0}.opt{display:block;width:100%;text-align:left;margin:5px 0;padding:8px 12px}.opt.sel{border-color:var(--gold);background:#2a2442}.opt.good{border-color:var(--ok);background:#173a2d}.opt.badx{border-color:var(--bad);background:#3d1a22}
+.why{color:var(--mut);font-size:14px;margin-top:4px}.ok{color:var(--ok)}.bad{color:var(--bad)}.pill{display:inline-block;background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:13px;margin:2px}
+.choice{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.choice button{padding:18px 8px;font-size:17px;font-weight:700}.choice button div{font-size:12.5px;font-weight:400;color:var(--mut)}
+.tok{cursor:pointer;border-radius:5px;padding:1px 1px}.tok.on{background:#ffc85744;outline:1px solid var(--gold)}.tok.hit{background:#3ecf8e44;outline:1px solid var(--ok)}.tok.miss{background:#ff6b7a44;outline:1px solid var(--bad)}.tok.fp{text-decoration:line-through;color:var(--bad)}.fix{color:var(--ok);font-weight:700;font-size:13px;margin-left:2px}
+.warn{background:#3d1a2255;border:1px solid #ff6b7a88;border-radius:12px;padding:10px;font-size:14.5px;margin:10px 0}
+.bloom{display:inline-block;background:#2a2442;border:1px solid var(--gold);color:var(--gold);border-radius:999px;font-size:12px;padding:1px 9px;margin-right:6px}
+.wm{position:absolute;inset:0;pointer-events:none;opacity:.05;background-repeat:repeat;border-radius:16px}
+canvas.st{display:block;width:100%}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#3d1a22;border:1px solid var(--bad);color:#fff;padding:10px 16px;border-radius:12px;z-index:120;opacity:0;transition:.2s;pointer-events:none}#toast.on{opacity:1}
+body.away .wrap{filter:blur(14px)}
+canvas.ct{display:block;max-width:100%}.clues li:has(canvas.ct){list-style:none}.clues:has(canvas.ct){padding-left:4px}canvas.ct.ci{display:inline-block;vertical-align:middle}.chip.gchip{display:block}.bucket .chip{display:block}.opt canvas.ct{pointer-events:none}.chip canvas,.tok canvas{pointer-events:none}
+#shield{position:fixed;inset:0;background:#0d1222fa;z-index:99;display:none;align-items:center;justify-content:center;text-align:center;padding:20px}#shield.on{display:flex}
+.chk label{display:block;margin:4px 0;cursor:pointer}.step{display:flex;gap:10px;align-items:flex-start}.step .n{flex:none;width:30px;height:30px;border-radius:50%;background:var(--acc);display:flex;align-items:center;justify-content:center;font-weight:700}
+a{color:var(--acc2)}
+.bx2{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:10px 0}.bx2>div{background:#161d35;border:1px solid #2b3560;border-radius:12px;padding:10px 12px}.bx2 h4{margin:0 0 4px;color:#a9b0ff;font-size:16px}.bx2 .ex{margin:6px 0 0}.lead{margin:6px 0 2px}
+.tip{background:#2a2550;border:1px solid var(--acc);border-radius:12px;padding:8px 12px;margin:8px 0;font-size:15px}
+.exbox{background:#1f2a1f55;border:1px dashed var(--ok);border-radius:12px;padding:8px 12px;margin:8px 0;font-size:15px}.exbox b.h{color:var(--ok)}
+.chip{display:inline-block;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:6px 10px;margin:4px;cursor:pointer}.chip.sel{border-color:var(--gold);background:#2a2442}.chip.good{border-color:var(--ok)}.chip.bad{border-color:var(--bad)}
+.buckets{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-top:8px}.bucket{border:2px dashed var(--line);border-radius:12px;padding:8px;min-height:70px;cursor:pointer}.bucket h4{margin:0 0 4px;color:var(--acc2);font-size:14px}
+.built{min-height:44px;border-bottom:2px solid var(--acc);padding:4px 0;margin:6px 0}
+.ws{display:grid;gap:3px;max-width:420px;margin:8px auto;touch-action:manipulation}.ws div{aspect-ratio:1;display:flex;align-items:center;justify-content:center;background:var(--card2);border-radius:6px;font-weight:700;cursor:pointer;font-size:15px}.ws div.st{background:var(--gold);color:#111}.ws div.f{background:#3ecf8e66}.ws div.m{background:#ff6b7a55}
+.cw{display:grid;gap:2px;margin:8px auto;max-width:520px}.cw div{aspect-ratio:1;position:relative}.cw div.on{background:#fff;border-radius:3px}.cw input{width:100%;height:100%;border:0;border-radius:3px;text-align:center;text-transform:uppercase;font-weight:700;font-size:15px;padding:0;color:#111;background:#fff}.cw input.g{background:#c8f5dc}.cw input.b{background:#ffd0d5}.cw span{position:absolute;top:0;left:2px;font-size:9px;color:#333;z-index:2;pointer-events:none}
+.clues{font-size:14.5px}.clues li{margin:3px 0}
+.hmlist{display:flex;flex-direction:column;gap:10px;margin-top:12px}.hm{display:flex;align-items:center;gap:14px;text-align:left;width:100%;padding:14px 16px;border-radius:14px}.hmn{flex:0 0 38px;height:38px;border-radius:10px;display:grid;place-items:center;font-weight:800;background:var(--gold);color:#111}.hmt{flex:1;display:flex;flex-direction:column;gap:3px}.hmt b{font-size:16px}.hmt .mut{font-size:13.5px}.hma{font-size:24px;opacity:.6}
+.ov{background:rgba(255,255,255,.04);border:1px dashed rgba(255,255,255,.25);border-radius:14px;padding:12px 16px;margin:8px 0 14px}.ov ol{margin:6px 0 0;padding-left:22px}.ov li{margin:5px 0}.why{border-left:4px solid var(--gold);padding:6px 12px;margin:0 0 10px;background:rgba(255,200,80,.07);border-radius:8px}.nxt{margin-top:10px;padding:8px 12px;border-radius:10px;background:rgba(124,131,255,.12)}
+.vl{margin:4px 0 0;padding-left:18px}.vl li{margin:2px 0}.pat{display:block;font-family:ui-monospace,Consolas,monospace;font-size:14px;background:rgba(124,131,255,.13);border-radius:8px;padding:6px 10px;margin:6px 0}.fig{margin:10px 0;text-align:center}.fig svg{max-width:100%;height:auto}.fig figcaption{font-size:13px;opacity:.75;margin-top:4px}
+.bx2:has(> :nth-child(4):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}@media(max-width:560px){.bx2:has(> :nth-child(4):last-child){grid-template-columns:1fr}}
+</style></head><body><div class="wrap">
+<div class="mut" id="who"></div>
+<h1>📘 Week 4 · Learning Kit</h1>
+<div class="mut">Topic 7 · Speech analysis · Debate · Rehearsal</div>
+<div class="tabs" id="tabs"></div><div id="app"></div>
+</div>
+<div id="shield"><div><div style="font-size:40px">🙈</div><h2>Come back to this page</h2><p class="mut">The page is hidden while you are in another tab, window or app. Leaving during a task is recorded.</p><button class="pri" onclick="document.getElementById('shield').classList.remove('on')">Back to my task</button></div></div>
+<script>
+const VID=[['1WBuMo7RYZ4O8TkLuG3D-z4Cva-UJyAyd','Video 1'],['1ThH59L57tS5f0DafgCsX_WPUJYNPxEH6','Video 2']];
+const vidForm=(n)=>({key:'f_w4vid'+n,title:'🎬 '+VID[n-1][1]+' · speech analysis',
+intro:`<p>Half A watches <b>Video 1</b> first, Half B watches <b>Video 2</b> first (20 minutes each), then swap. Use earphones.</p><div style="position:relative;width:100%;aspect-ratio:16/9;margin:8px 0"><iframe src="https://drive.google.com/file/d/${VID[n-1][0]}/preview" style="position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:12px" allow="autoplay; fullscreen" allowfullscreen></iframe></div><p class="mut">Video not loading? <a href="https://drive.google.com/file/d/${VID[n-1][0]}/view" target="_blank">Open it in Google Drive ↗</a></p>`,
+blocks:[{h:'While you watch',fields:[
+{id:'speaker',label:'Speaker / title of the speech',type:'text',req:1},
+{id:'msg',label:'1. What is the speaker’s main message about success?',type:'area',rows:2,req:1,ph:'The speaker believes that…'},
+{id:'hook',label:'2. How does the speaker start (hook)? Why does it work?',type:'area',rows:2,req:1,ph:'She starts with a question / story / surprising fact…'},
+{id:'struct',label:'3. Structure: what happens in the opening, body and closing?',type:'area',rows:3,req:1,ph:'Opening: …\nBody: …\nClosing: …'},
+{id:'evid',label:'4. Facts, examples or stories the speaker uses to support the message',type:'area',rows:3,req:1},
+{id:'rep',label:'5. Report 2 things the speaker said (reported speech)',type:'area',rows:3,req:1,hint:'said / explained / pointed out / admitted…',ph:'The speaker explained that…\nShe also admitted that…'}]},
+{h:'Score the delivery',fields:[
+{id:'r_voice',label:'Voice: volume, speed, pauses',type:'rate',req:1},
+{id:'r_eye',label:'Eye contact and body language',type:'rate',req:1},
+{id:'r_media',label:'Visuals / media',type:'rate',req:1},
+{id:'r_lang',label:'Language: clear, accurate, varied',type:'rate',req:1}]},
+{h:'After you watch',fields:[
+{id:'best',label:'6. The most convincing moment of the speech, and why',type:'area',rows:2,req:1},
+{id:'improve',label:'7. One thing the speaker could do better',type:'area',rows:2,req:1},
+{id:'copy',label:'8. 2 things you will copy in your own speech',type:'area',rows:2,req:1,ph:'1. …\n2. …'}]}]});
+const VID1=vidForm(1),VID2=vidForm(2);
+const MOTIONS=['Round 1 · Talent matters more than hard work for success.','Round 2 · A university degree is necessary for success.','Round 3 · Failure is the best teacher.','Extra · Money is the best measure of success.','Extra · Social media fame is real success.'];
+const roundFields=(r)=>[
+{id:'r'+r+'_mot',label:'Motion',type:'select',opts:MOTIONS,req:1},
+{id:'r'+r+'_side',label:'Our side',type:'select',opts:['Pro (we agree)','Contra (we disagree)'],req:1},
+{id:'r'+r+'_opp',label:'Opponent group number',type:'text',req:1,ph:'e.g. Group 7'},
+{id:'r'+r+'_role',label:'My role this round',type:'select',opts:['Speaker 1 · Opening','Speaker 2 · Evidence','Speaker 3 · Rebuttal','Speaker 4 · Closing'],req:1},
+{id:'r'+r+'_ours',label:'Our 2 strongest arguments',type:'area',rows:3,req:1,ph:'1. …\n2. …'},
+{id:'r'+r+'_theirs',label:'Their strongest argument, and how we answered it',type:'area',rows:3,req:1,ph:'They claimed that…, but we argued that…'},
+{id:'r'+r+'_verd',label:'Verdict: which side was more convincing, and why?',type:'area',rows:2,req:1}];
+const DEBATE={key:'f_w4deb',title:'⚖️ Debate: “What makes success?”',
+intro:`<p><b>Groups of 4.</b> Your group debates <b>3 rounds</b>, each against a <b>different group</b> and on a <b>different motion</b>. Everyone speaks once per round, and roles rotate every round.</p>
+<table><tr><th>Role</th><th>Job</th><th>Time</th></tr><tr><td>Speaker 1 · Opening</td><td>state your side + 2 reasons</td><td>60 s</td></tr><tr><td>Speaker 2 · Evidence</td><td>facts, examples, reported speech (your interview, readings)</td><td>60 s</td></tr><tr><td>Speaker 3 · Rebuttal</td><td>answer the other side's best point</td><td>60 s</td></tr><tr><td>Speaker 4 · Closing</td><td>sum up and say why your side wins</td><td>45 s</td></tr></table>
+<div class="exbox"><b class="h">Language bank</b><br>Opening: <i>We strongly believe that… for two reasons.</i> · Evidence: <i>According to…, / My interviewee explained that…</i> · Rebuttal: <i>Our opponents claim that…; however,…</i> · Closing: <i>To sum up, … That is why…</i></div>`,
+blocks:[{h:'Before round 1',fields:[{id:'grp',label:'My group number',type:'text',req:1},{id:'mates',label:'My group members',type:'text',req:1}]},
+{h:'Round 1',fields:roundFields(1)},{h:'Round 2',fields:roundFields(2)},{h:'Round 3',fields:roundFields(3)},
+{h:'Reflection',fields:[{id:'refl',label:'Which argument from today could you use in your own speech? How?',type:'area',rows:3,req:1}]}]};
+const SCRIPT={key:'f_w4script',title:'📝 Homework · Final speech script (bring to rehearsal)',
+intro:`<p>Write your full speech for the Topic 7 video, using your Week 3 speech plan and interview report. You will perform it at the <b>rehearsal (Week 4 · Meeting 2)</b>.</p><div class="warn">Length: <b>5–7 minutes</b> spoken ≈ <b>650–900 words</b>. Read it aloud once with a timer before class.</div>`,
+blocks:[{h:'Your speech',fields:[
+{id:'title',label:'Speech title',type:'text',req:1},
+{id:'topic',label:'Topic inspiration (number or your own)',type:'text',req:1},
+{id:'script',label:'Full script',type:'area',rows:22,req:1,words:'650–900'},
+{id:'time',label:'My reading time (minutes)',type:'text',req:1,ph:'e.g. 6:10'},
+{id:'media',label:'My illustrative media (what, and where it appears in the speech)',type:'area',rows:2,req:1},
+{id:'chk',label:'Checklist',type:'check',req:1,opts:['Hook at the start','Personal narrative: dream job + interests / needs','Challenging job descriptions (reported speech)','Job-specific skills + their history','At least 1 direct quote from my interviewee','My plan to develop the skills','A closing that links back to the opening','SV agreement + varied sentence types checked']}]}]};
+/* rehearsal */
+const RUB=['Content & writing','Following guideline (theme: personal discovery)','Language delivery','Creativity (media)'];
+const peerForm=(n)=>({key:'f_w4peer'+n,title:'👥 Peer feedback · Speaker '+n,
+intro:`<p>Listen to the speaker, then fill this in <b>right after</b> the speech (3 min). Be specific and kind.</p>`,
+blocks:[{h:'Speaker',fields:[{id:'name',label:'Speaker’s name',type:'text',req:1},{id:'time',label:'Speech length (minutes)',type:'text',req:1,ph:'e.g. 5:45'}]},
+{h:'Rubric scores (1–4)',fields:RUB.map((c,i)=>({id:'r'+i,label:c,type:'rate',req:1}))},
+{h:'What did you hear?',fields:[{id:'chk',label:'Tick what the speech included',type:'check',opts:['a hook','personal narrative (dream job, interests/needs)','challenging job descriptions','job-specific skills + history','reported speech + a direct quote','a personal plan','a strong closing','illustrative media']},
+{id:'star1',label:'⭐ Star 1: something the speaker did well',type:'text',req:1},{id:'star2',label:'⭐ Star 2: another strength',type:'text',req:1},{id:'wish',label:'🙏 Wish: one specific thing to improve',type:'text',req:1},
+{id:'lang',label:'One language error you heard + correction (optional)',type:'text',ph:'“She work…” → “She works…”'}]}]});
+const SELF={key:'f_w4self',title:'🪞 My reflection & revision plan',intro:`<p>After everyone has spoken, read the feedback from your group, then plan your changes before you record.</p>`,
+blocks:[{h:'Feedback I received',fields:[{id:'stars',label:'The strengths my group mentioned',type:'area',rows:3,req:1},{id:'wishes',label:'The improvements my group suggested',type:'area',rows:3,req:1},{id:'mytime',label:'My speech length today',type:'text',req:1}]},
+{h:'My plan',fields:[{id:'changes',label:'3 changes I will make before recording',type:'area',rows:4,req:1,ph:'1. …\n2. …\n3. …'},{id:'when',label:'When and where I will record my video',type:'text',req:1}]}]};
+const VIDEO={key:'f_w4video',title:'🎥 Homework · Submit your speech video',intro:`<p>Record your final speech (5–7 minutes) with your illustrative media, upload it to Google Drive or YouTube (<b>unlisted</b>), and paste the link here. Make sure the link is set to <b>“Anyone with the link can view”</b>.</p><div class="warn">⏰ Deadline: <b>Sunday of Week 4, 23:59</b>. Late videos lose punctuality points.</div>`,
+blocks:[{h:'Submission',fields:[{id:'link',label:'Video link',type:'text',req:1,ph:'https://…'},{id:'len',label:'Video length',type:'text',req:1},{id:'title',label:'Speech title',type:'text',req:1},
+{id:'chk',label:'Before you submit',type:'check',req:1,opts:['The link opens without asking for permission','My face and voice are clear','The illustrative media is visible in the video','I made the 3 changes from my revision plan','The video is 5–7 minutes long']}]}]};
+
+const WEEK={n:4};
+const TODAY1=`<div class="card"><h2>📋 Today's plan (90 min)</h2><table><tr><th>Time</th><th>Half A</th><th>Half B</th></tr><tr><td>0–20</td><td>🎬 Video 1 worksheet</td><td>🎬 Video 2 worksheet</td></tr><tr><td>20–40</td><td>🎬 Video 2 worksheet</td><td>🎬 Video 1 worksheet</td></tr><tr><td>40–60</td><td colspan="2">💬 Whole class: discuss and compare the two speeches</td></tr><tr><td>60–100</td><td colspan="2">⚖️ Debate in groups of 4 (3 rounds)</td></tr></table><p class="mut">No new material today: you practise the skills you need for your speech video.</p></div>`;
+const REH=`<div class="card"><h2>🎤 How the rehearsal works</h2><ol><li>Sit in your rehearsal group (5 people). Choose a <b>timekeeper</b> and a <b>camera person</b>.</li><li>The camera person <b>records the whole group's session</b> on a phone (every speech + feedback). Your lecturer may ask to see it.</li><li>Each speaker performs the <b>full speech</b> (5–7 min) with their media, standing, as if it is the real video.</li><li>Right after each speech, the listeners fill in <b>Peer feedback</b> (3 min): rubric scores, 2 stars and a wish. Then they tell the speaker their stars and wish.</li><li>After all speeches, fill in <b>My reflection & revision plan</b>.</li><li>Record your final video at home and submit the link in <b>Homework</b>.</li></ol>
+<table><tr><th>Time</th><th>What</th></tr><tr><td>0–5</td><td>groups, roles, phone ready</td></tr><tr><td>5–50</td><td>5 speakers × (6 min speech + 3 min feedback)</td></tr><tr><td>50–65</td><td>read feedback + reflection & revision plan</td></tr><tr><td>65–90</td><td>lecturer clinic: common problems + polishing time</td></tr></table></div>
+<div class="card"><h2>📏 Rubric</h2><table><tr><th>Criteria</th><th>1</th><th>2</th><th>3</th><th>4</th></tr><tr><td>Content & writing</td><td>unrelated / &gt;70% errors</td><td>many mistakes</td><td>some mistakes</td><td>few to none</td></tr><tr><td>Following guideline</td><td>unrelated to theme</td><td>mostly not following</td><td>some aspects off</td><td>follows guidelines + theme</td></tr><tr><td>Language delivery</td><td>&gt;70% issues</td><td>40–70% issues</td><td>several issues</td><td>few to none</td></tr><tr><td>Presentation · punctuality</td><td>not well, late</td><td>not well, on time</td><td>well, late</td><td>well and on time</td></tr><tr><td>Creativity (media)</td><td>no effort</td><td>minimum</td><td>decent</td><td>high</td></tr></table><p>Final score = total ÷ 20 × 100</p></div>`;
+const MEET={1:{t:'Meeting 1 · Speech analysis & debate',subs:[['act','🎬 Activities'],['hw','🏠 Homework']],
+  actParts:[{k:'html',label:'📋 Today',html:TODAY1},{k:'form',f:VID1,label:'🎬 Video 1'},{k:'form',f:VID2,label:'🎬 Video 2'},{k:'form',f:DEBATE,label:'⚖️ Debate'}],
+  hwParts:[{k:'form',f:SCRIPT,label:'📝 Speech script'}]},
+ 2:{t:'Meeting 2 · Speech rehearsal',subs:[['act','🎤 Rehearsal'],['hw','🏠 Homework']],
+  actParts:[{k:'html',label:'📋 How it works',html:REH},{k:'form',f:peerForm(1),label:'👥 Speaker 1'},{k:'form',f:peerForm(2),label:'👥 Speaker 2'},{k:'form',f:peerForm(3),label:'👥 Speaker 3'},{k:'form',f:peerForm(4),label:'👥 Speaker 4'},{k:'form',f:SELF,label:'🪞 My reflection'}],
+  hwParts:[{k:'form',f:VIDEO,label:'🎥 Submit video'}]}};
+
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let ACC={};try{ACC=JSON.parse(localStorage.getItem('ce2vd_acct')||'{}')}catch(e){}if(ACC.name)$('#who').textContent='👤 '+ACC.name;
+const SK='ce2kit_w'+WEEK.n;let S={};try{S=JSON.parse(localStorage.getItem(SK)||'{}')}catch(e){}const save=()=>{try{localStorage.setItem(SK,JSON.stringify(S))}catch(e){}};
+const VOCAB='../index.html';
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const hash=s=>{let h=7;for(const c of String(s).toLowerCase())h=(h*31+c.charCodeAt(0))>>>0;return h};
+const rng=seed=>()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+let GUARD=false,AWAY=0;
+const shield=on=>{const sh=$('#shield');if(!sh)return;sh.classList.toggle('on',on);document.body.classList.toggle('away',on)};
+function leave(){if(AWAY)return;AWAY=1;shield(true);if(GUARD){S.left=(S.left||0)+1;save();const n=$('#leftn');if(n)n.textContent=S.left}}
+function back(){AWAY=0;setTimeout(()=>{if(!AWAY)shield(false)},150)}
+document.addEventListener('visibilitychange',()=>{document.hidden?leave():back()});
+window.addEventListener('blur',()=>setTimeout(()=>{const a=document.activeElement;if(a&&a.tagName==='IFRAME')return;leave()},0));window.addEventListener('focus',back);
+['copy','cut','contextmenu','dragstart','selectstart'].forEach(e=>document.addEventListener(e,ev=>{if(!/TEXTAREA|INPUT/.test(ev.target.tagName))ev.preventDefault()}));
+['copy','cut'].forEach(e=>document.addEventListener(e,ev=>{if(/TEXTAREA|INPUT/.test(ev.target.tagName)&&!ev.target.hasAttribute('data-allowpaste'))ev.preventDefault()}));
+document.addEventListener('paste',ev=>{const t=ev.target;if(/TEXTAREA|INPUT/.test(t.tagName)&&!t.hasAttribute('data-allowpaste')){ev.preventDefault();toast('📋 Pasting is turned off. Type your own answer.')}});
+document.addEventListener('drop',ev=>{if(/TEXTAREA|INPUT/.test(ev.target.tagName))ev.preventDefault()});
+document.addEventListener('keydown',e=>{const k=(e.key||'').toLowerCase();if((e.ctrlKey||e.metaKey)&&['p','s','u','a'].includes(k)&&!/TEXTAREA|INPUT/.test(e.target.tagName))e.preventDefault()});
+function toast(m){let t=$('#toast');if(!t){t=document.createElement('div');t.id='toast';document.body.appendChild(t)}t.textContent=m;t.className='on';clearTimeout(t._h);t._h=setTimeout(()=>t.className='',2200)}
+/* text drawn on canvas so it cannot be copied, translated or read by extensions */
+const CT=(t,inl)=>`<canvas class="ct${inl?' ci':''}" data-t="${esc(t)}"></canvas>`;
+function paintInline(c){const dpr=window.devicePixelRatio||1,x=c.getContext('2d'),fs=parseFloat(getComputedStyle(c.parentElement).fontSize)||16,col=getComputedStyle(c.parentElement).color||'#e7e9f5';const t=c.dataset.t;x.font='500 '+fs+'px system-ui,sans-serif';const w=Math.ceil(x.measureText(t).width)+2,h=Math.ceil(fs*1.35);c.width=w*dpr;c.height=h*dpr;c.style.width=w+'px';c.style.height=h+'px';x.scale(dpr,dpr);x.font='500 '+fs+'px system-ui,sans-serif';x.fillStyle=col;x.textBaseline='middle';x.fillText(t,1,h/2+1)}
+function paintCT(root){(root||document).querySelectorAll('canvas.ct:not([data-p])').forEach(c=>{if(!c.isConnected||!c.parentElement.clientWidth)return;c.dataset.p=1;c.classList.contains('ci')?paintInline(c):paint(c,c.dataset.t)})}
+let _pt=0;new MutationObserver(()=>{cancelAnimationFrame(_pt);_pt=requestAnimationFrame(()=>paintCT())}).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class','open','style']});
+window.addEventListener('resize',()=>{document.querySelectorAll('canvas.ct').forEach(c=>c.removeAttribute('data-p'));paintCT()});
+document.addEventListener('keyup',e=>{if(e.key==='PrintScreen'){try{navigator.clipboard.writeText('')}catch(x){}}});
+function wmURL(){const c=document.createElement('canvas');c.width=260;c.height=120;const x=c.getContext('2d');x.translate(130,60);x.rotate(-.35);x.fillStyle='#fff';x.font='600 15px system-ui';x.textAlign='center';x.fillText((ACC.name||'student')+' · CE2 W'+WEEK.n,0,0);return c.toDataURL()}
+function paint(cv,text){const dpr=window.devicePixelRatio||1,pcs=getComputedStyle(cv.parentElement),w=cv.parentElement.clientWidth-parseFloat(pcs.paddingLeft)-parseFloat(pcs.paddingRight);if(w<=0)return;const fs=16.5,lh=fs*1.45,x=cv.getContext('2d');const F=b=>(b?'700 ':'500 ')+fs+'px system-ui,sans-serif';const lines=[[]];let cw=0;
+ String(text).split('\n').forEach((para,pi)=>{if(pi){lines.push([]);cw=0}para.split(/(\*[^*]+\*)/).forEach(p=>{if(!p)return;const h=p[0]==='*'&&p.length>2;(h?p.slice(1,-1):p).split(/(\s+)/).forEach(t=>{if(!t)return;x.font=F(h);const tw=x.measureText(t).width;if(/^\s+$/.test(t)){if(cw){lines[lines.length-1].push([t,h,tw]);cw+=tw}return}if(cw+tw>w&&cw){lines.push([]);cw=0}lines[lines.length-1].push([t,h,tw]);cw+=tw})})});
+ cv.width=w*dpr;cv.height=(lines.length*lh+4)*dpr;cv.style.height=(lines.length*lh+4)+'px';x.scale(dpr,dpr);x.textBaseline='middle';lines.forEach((L,i)=>{let cx=0;L.forEach(([t,h,tw])=>{x.font=F(h);x.fillStyle=h?'#ffc857':'#e7e9f5';x.fillText(t,cx,i*lh+lh/2+2);cx+=tw})})}
+const norm=s=>String(s||'').toLowerCase().replace(/[’']/g,"'").replace(/[“”"]/g,'"').replace(/[.!?]+$/,'').replace(/\s+/g,' ').replace(/\s+([,.?!])/g,'$1').trim();
+const okAcc=(acc,v)=>acc.some(a=>norm(a)===norm(v));
+/* ---------- generic MCQ block (lock after check) ---------- */
+function mcqBlock(el,key,items,opt={}){
+ const st=S[key]=S[key]||{a:{},done:0,ord:items.map(it=>shuf(it.o.map((_,j)=>j)))};save();
+ const render=()=>{let h='';items.forEach((it,i)=>{h+=`<div class="q"><div class="mut">${opt.label?opt.label(it,i):''}${i+1}.</div>${CT(it.q)}${st.ord[i].map(j=>{let c='opt';if(st.done){if(j===0)c+=' good';else if(st.a[i]===j)c+=' badx'}else if(st.a[i]===j)c+=' sel';return `<button class="${c}" data-i="${i}" data-j="${j}" ${st.done?'disabled':''}>${CT(it.o[j])}</button>`}).join('')}${st.done?`<div class="why">${st.a[i]===0?'<span class="ok">✔</span>':'<span class="bad">✘</span>'} ${esc(it.why||'')}</div>`:''}</div>`});
+  const sc=items.filter((it,i)=>st.a[i]===0).length;
+  h+=st.done?`<p><b>Score: ${sc}/${items.length}</b> <span class="mut">· locked</span></p>${opt.after?opt.after(sc):''}`:`<button class="pri" data-chk style="margin-top:8px">Check answers</button> <span class="mut">You can check only once.</span>`;
+  el.innerHTML=h;paintCT(el);
+  el.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{st.a[b.dataset.i]=+b.dataset.j;save();render()});
+  const ck=el.querySelector('[data-chk]');if(ck)ck.onclick=()=>{const miss=items.length-Object.keys(st.a).length;if(miss&&!confirm(miss+' question(s) not answered. Check anyway? You cannot redo it.'))return;st.done=1;st.at=Date.now();save();if(opt.onDone)opt.onDone();render()};
+  if(opt.bind)opt.bind(el)};render()}
+const P=s=>{const p=s.split('|');return {q:p[0],o:p.slice(1,5),why:p[5]}};
+/* ---------- tabs & nav ---------- */
+const HM=typeof HOMEMENU!=='undefined';let CUR=+(location.hash.slice(1))||(HM?0:1),SUBT='learn',STUDY='';if(!MEET[CUR]&&!(HM&&CUR===0))CUR=1;
+function tabs(){if(HM){$('#tabs').innerHTML=CUR?`<button data-home>← All topics</button>`:'';const h=document.querySelector('[data-home]');if(h)h.onclick=()=>{CUR=0;location.hash='';draw()};return}$('#tabs').innerHTML=Object.keys(MEET).map(n=>`<button class="${+n===CUR?'on':''}" data-n="${n}">${MEET[n].tab||'M'+n}</button>`).join('');document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{CUR=+b.dataset.n;SUBT='learn';STUDY='';location.hash=CUR;draw()})}
+function draw(){tabs();GUARD=false;window.scrollTo(0,0);if(HM&&!CUR){homeMenu();return}const m=MEET[CUR];
+ const subs=m.subs||[['learn','🧠 Learn'],['study','🕵️ Study session'],['hw','🏠 Homework']];if(!subs.some(x=>x[0]===SUBT))SUBT=subs[0][0];
+ $('#app').innerHTML=`<h2 style="margin-top:8px">${m.t}</h2><div class="sub">${subs.map(s=>`<button class="${s[0]===SUBT?'on':''}" data-s="${s[0]}">${s[1]}</button>`).join('')}</div><div id="body"></div>`;
+ document.querySelectorAll('.sub button').forEach(b=>b.onclick=()=>{SUBT=b.dataset.s;STUDY='';draw()});
+ ({learn:learn,study:study,hw:hw,act:()=>partsTab(m.actParts,'act')})[SUBT]()}
+function homeMenu(){$('#app').innerHTML=`<div class="card"><p class="lead" style="margin:0">${HOMEMENU.intro||'Choose a topic.'}</p></div><div class="hmlist">${Object.keys(MEET).map(n=>{const m=MEET[n];return `<button class="hm" data-go="${n}"><span class="hmn">${m.num||n}</span><span class="hmt"><b>${m.full||m.t}</b>${m.desc?`<span class="mut">${m.desc}</span>`:''}</span><span class="hma">›</span></button>`}).join('')}</div>`;
+ document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{CUR=+b.dataset.go;SUBT='learn';STUDY='';location.hash=CUR;draw()})}
+/* ---------- LEARN ---------- */
+function learn(){const m=MEET[CUR];$('#body').innerHTML=m.learn;document.querySelectorAll('[data-case]').forEach(el=>caseBlock(el,+el.dataset.case))}
+function caseBlock(el,k){const key='m'+CUR+'c'+k,bank=MEET[CUR].cases[k];S[key]=S[key]||{sets:shuf([0,1,2]),n:0};save();
+ const run=()=>{const st=S[key],set=st.sets[st.n],items=bank[set].map(P);
+  el.innerHTML=`<div class="mut" style="margin-top:8px">✏️ Practice · set ${st.n+1}/3</div><div></div>`;
+  mcqBlock(el.lastChild,key+'s'+set,items,{after:sc=>st.n<2?`<button data-next>Try a different set</button>`:'<span class="mut">You have done all 3 sets.</span>',bind:e=>{const b=e.querySelector('[data-next]');if(b)b.onclick=()=>{st.n++;save();run()}}})};run()}
+/* ---------- STUDY SESSION: practice first, then reading + vocab ---------- */
+const pk=()=>'m'+CUR+'p';
+function pracDone(){const m=MEET[CUR];if(m.noprac)return true;return m.prac.every((t,i)=>(S[pk()+i]||{}).done)&&((S[pk()+'me']||'').match(/\S+/g)||[]).length>=25}
+function readDone(){return !!(S['m'+CUR+'read']||{}).done}
+function study(){const b=$('#body'),m=MEET[CUR];
+ if(!STUDY){const p=pracDone(),r=readDone();
+  b.innerHTML=`<div class="card"><p>${m.noprac?'Do both: <b>Reading</b> and <b>Vocab drill</b> (any order).':`Start with <b>Practice</b>. When it is finished, ${m.read?'<b>Reading</b> and <b>Vocab drill</b> both open (any order)':'<b>Vocab drill</b> opens'}.`}</p><div class="choice" style="grid-template-columns:repeat(${(m.read?2:1)+(m.noprac?0:1)},1fr)">
+  ${m.noprac?'':`<button data-k="prac">🕵️ Practice<div>${m.prac.length} tasks + About me ${p?'✅':''}</div></button>`}
+  ${m.read?`<button data-k="read" ${p?'':'disabled'}>📖 Reading<div>${p?'Text '+m.rn+' + 20 questions':'🔒 finish Practice first'} ${r?'✅':''}</div></button>`:''}
+  <button data-k="vocab" ${p?'':'disabled'}>🔤 Vocab drill<div>${p?"Today's vocab drill":'🔒 finish Practice first'}</div></button></div></div>`;
+  b.querySelectorAll('[data-k]').forEach(x=>x.onclick=()=>{STUDY=x.dataset.k;study()});return}
+ const back=`<button id="bk">← ${m.noprac?'Homework':'Study session'}</button>`;
+ if(STUDY==='vocab'){b.innerHTML=`${back}<div class="card"><h2>🔤 Vocab drill</h2><ol><li>Open the vocab drill.</li><li>Choose the day your lecturer tells you.</li><li>Learn the words, then finish the practice.</li></ol><a href="${VOCAB}"><button class="pri">Open vocab drill ▸</button></a></div>`}
+ if(STUDY==='read'){const R=m.read;b.innerHTML=`${back}<div class="card"><h2>📖 ${esc(R.title)}</h2><p class="mut">Read the text, then answer the 20 questions (7 vocabulary · 8 reading · 5 grammar). You can check only once.</p>${R.text.map(p=>`<p>${p}</p>`).join('')}<details><summary>📒 Glossary</summary><table>${R.gloss.map(g=>`<tr><td><b>${esc(g[0])}</b> <span class="mut">${esc(g[1])}</span></td><td>${esc(g[2])}</td><td class="mut">${esc(g[3])}</td></tr>`).join('')}</table></details></div><div class="card"><div class="wm" style="background-image:url(${wmURL()})"></div><h2>Questions</h2><div id="rq"></div></div>`;
+  GUARD=!readDone();mcqBlock($('#rq'),'m'+CUR+'read',R.items.map(x=>({q:x.q,o:x.o,why:x.ex,k:x.k})),{canvas:1,label:it=>`<span class="pill">${it.k}</span> `,onDone:()=>{GUARD=false}})}
+ if(STUDY==='prac'){let h=back;m.prac.forEach((t,i)=>{h+=`<div class="card"><div class="step"><div class="n">${i+1}</div><div style="flex:1"><b>${t.title}</b><div class="mut">you can check only once</div></div></div><p>${t.intro}</p>${t.ex?`<div class="exbox"><b class="h">👀 Example</b><br>${t.ex}</div>`:''}<div id="pt${i}"></div></div>`});
+  const a=m.about;h+=`<div class="card"><div class="step"><div class="n">${m.prac.length+1}</div><div style="flex:1"><b>🪞 About me</b><div class="mut">at least 25 words</div></div></div><p>${a.intro}</p><div class="exbox"><b class="h">👀 Example (Sari, a made-up student)</b><table><tr><th>Part</th><th>Example</th></tr>${a.ex.map(e=>`<tr><td>${e[0]}</td><td><i>${e[1]}</i></td></tr>`).join('')}</table></div><div class="warn">⚠️ <b>DO NOT COPY THE EXAMPLES.</b> Write about <u>your own</u> life. Copied sentences get 0.</div><div id="me"></div></div><div id="nx"></div>`;
+  b.innerHTML=h;m.prac.forEach((t,i)=>task(t,$('#pt'+i),pk()+i));meBox()}
+ $('#bk').onclick=()=>{STUDY='';GUARD=false;study()}}
+function nextBtn(){GUARD=!pracDone();const n=$('#nx');if(!n)return;n.innerHTML=pracDone()?`<div class="card">✅ Practice done. ${MEET[CUR].read?'<button class="pri" id="gor">📖 Reading ▸</button>':''} <button class="pri" id="gov">🔤 Vocab drill ▸</button></div>`:`<p class="mut">Finish all tasks and write at least 25 words in About me to open Reading and Vocab drill.</p>`;const g=$('#gor');if(g)g.onclick=()=>{STUDY='read';study()};const gv=$('#gov');if(gv)gv.onclick=()=>{STUDY='vocab';study()}}
+function tapToks(text){const toks=[];text.split(/(\[\[[^\]]+\]\])/).forEach(p=>{if(p.startsWith('[[')){const [w,r]=p.slice(2,-2).split('|');toks.push({w,r,err:1})}else p.split(/(\s+)/).forEach(x=>{if(x)toks.push({w:x,ws:/^\s+$/.test(x)})})});return toks}
+const tokWS=w=>w.includes('\n')?'<br>'.repeat((w.match(/\n/g)||[]).length):w;
+function task(t,el,key){const st=S[key]=S[key]||{a:{},done:0};save();
+ if(t.kind==='mcq'){mcqBlock(el,key+'q',t.items,{onDone:()=>{st.done=1;save();nextBtn()}});if((S[key+'q']||{}).done)st.done=1;return}
+ const fin=()=>{if(!confirm('Check now? You cannot change your answers after this.'))return;st.done=1;st.at=Date.now();save();render();nextBtn()};
+ const toks=t.kind==='tap'?tapToks(t.text):[];
+ const render=()=>{let h='';
+  if(t.kind==='tap'){const sel=st.a.sel||[],n=toks.filter(x=>x.err).length;
+   h=`<div style="line-height:2.1;font-size:16.5px">${toks.map((x,i)=>x.ws?tokWS(x.w):`<span class="tok ${st.done?(x.err?(sel.includes(i)?'hit':'miss'):(sel.includes(i)?'fp':'')):(sel.includes(i)?'on':'')}" data-i="${i}">${CT(x.w,1)}</span>${st.done&&x.err&&t.label!=='S'?`<span class="fix">→${esc(x.r)}</span>`:''}`).join('')}</div><div class="mut" style="margin-top:8px">Tapped: ${sel.length}</div>`+(st.done?`<p><b>${toks.filter((x,i)=>x.err&&sel.includes(i)).length}/${n} found</b>, ${sel.filter(i=>!toks[i].err).length} wrong taps · locked. Green = found · red outline = missed.</p>`:'')}
+  if(t.kind==='classify'){h=t.items.map((it,i)=>`<div class="q">${CT((i+1)+'. '+it[0])}<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">${t.opts.map((o,j)=>{let c='opt';if(st.done){if(j===it[1])c+=' good';else if(st.a[i]===j)c+=' badx'}else if(st.a[i]===j)c+=' sel';return `<button class="${c}" style="width:auto;display:inline-block;margin:0" data-i="${i}" data-j="${j}" ${st.done?'disabled':''}>${o}</button>`}).join('')}</div>${st.done?`<div class="why">${st.a[i]===it[1]?'<span class="ok">✔</span>':'<span class="bad">✘</span>'} ${esc(it[2])}</div>`:''}</div>`).join('')+(st.done?`<p><b>Score: ${t.items.filter((it,i)=>st.a[i]===it[1]).length}/${t.items.length}</b> · locked</p>`:'')}
+  if(t.kind==='fill'){h=t.items.map((it,i)=>`<div class="q">${CT((i+1)+'. '+it[0])}<input class="fill" style="width:100%;max-width:480px" data-i="${i}" value="${esc(st.a[i]||'')}" ${st.done?'disabled':''} autocomplete="off" autocapitalize="off" spellcheck="false">${st.done?` ${okAcc(it[1],st.a[i])?'<span class="ok">✔</span>':`<span class="bad">✘ ${esc(it[1][0])}</span>`}<div class="why">${esc(it[2])}</div>`:''}</div>`).join('')+(st.done?`<p><b>Score: ${t.items.filter((it,i)=>okAcc(it[1],st.a[i])).length}/${t.items.length}</b> · locked</p>`:'')}
+  if(!st.done)h+=`<button class="pri" data-ck style="margin-top:8px">Check (only once)</button>`;
+  el.innerHTML=h;
+  el.querySelectorAll('.tok').forEach(s=>s.onclick=()=>{if(st.done)return;const i=+s.dataset.i,sel=st.a.sel||[];st.a.sel=sel.includes(i)?sel.filter(x=>x!==i):sel.concat(i);save();render()});
+  el.querySelectorAll('.opt[data-j]').forEach(b=>b.onclick=()=>{st.a[b.dataset.i]=+b.dataset.j;save();render()});
+  el.querySelectorAll('input.fill').forEach(x=>x.oninput=()=>{st.a[x.dataset.i]=x.value;save()});
+  const ck=el.querySelector('[data-ck]');if(ck)ck.onclick=fin};render()}
+function meBox(){const k=pk()+'me',a=MEET[CUR].about,v=S[k]||'';$('#me').innerHTML=`<textarea id="mt" placeholder="Write here, about YOUR life…">${esc(v)}</textarea><div class="mut" id="mw">${(v.match(/\S+/g)||[]).length} words</div><div class="chk"><div class="mut">Self-check ✅</div>${a.check.map((x,i)=>`<label><input type="checkbox" data-i="${i}" ${(S[k+'c']||[])[i]?'checked':''}> ${x}</label>`).join('')}</div>`;
+ $('#mt').oninput=e=>{S[k]=e.target.value;save();$('#mw').textContent=(e.target.value.match(/\S+/g)||[]).length+' words';nextBtn()};document.querySelectorAll('#me [data-i]').forEach(c=>c.onchange=()=>{S[k+'c']=S[k+'c']||[];S[k+'c'][+c.dataset.i]=c.checked;save()});nextBtn()}
+/* ---------- HOMEWORK (generic item types) ---------- */
+/* old W2 format {R,U,A,N,E,C} → sections */
+function convHW(o,ins){const B={R:'Remember',U:'Understand',A:'Apply',N:'Analyze',E:'Evaluate',C:'Create'};return ['R','U','A','N','E','C'].map(k=>({b:B[k],ins:ins[k],items:o[k].map(it=>k==='R'||k==='E'?{t:'mc',q:it[0],o:it.slice(1,5),why:it[5]}:k==='U'?{t:'tf',q:it[0],a:it[1],why:it[2]}:k==='A'?{t:'fill',q:it[0],acc:it[1],why:it[2]}:k==='N'?{t:'tap',s:it[0].split('|')[0],fix:it[0].split('|')[1],why:it[1]}:{t:'open',q:it[0],chk:it[1]})}))}
+const PTS={mc:1,tf:1,fill:1,tap:1,order:1,open:0};
+function itemMax(it){if(it.t==='group')return it.items.length;if(it.t==='search')return it.words.length;if(it.t==='cross')return it.e.length;return PTS[it.t]}
+function itemScore(it,a,id){if(it.t==='mc')return a===0?1:0;if(it.t==='tf')return a===it.a?1:0;if(it.t==='fill')return okAcc(it.acc,a)?1:0;
+ if(it.t==='tap'){const toks=it.s.split(/(\s+)/);return a!==undefined&&toks[a]&&toks[a].includes('*')?1:0}
+ if(it.t==='order'){const w=(a||[]).map(i=>it.w[i]).join(' ');return [it.w.join(' ')].concat(it.alt||[]).some(x=>norm(x)===norm(w))?1:0}
+ if(it.t==='group'){a=a||{};return it.items.filter((x,i)=>a[i]===x[1]).length}
+ if(it.t==='search')return (a||[]).length;
+ if(it.t==='cross'){a=a||{};return it.e.filter(e=>[...e.a].every((ch,k)=>(a[cellOf(e,k)]||'').toUpperCase()===ch)).length}
+ return 0}
+const cellOf=(e,k)=>e.d==='a'?e.r+','+(e.c+k):(e.r+k)+','+e.c;
+function wsGrid(it,seed){const N=it.n||10,R=rng(seed),G=Array.from({length:N},()=>Array(N).fill('')),pos={};const dirs=[[0,1],[1,0],[1,1],[-1,1]];
+ it.words.slice().sort((a,b)=>b.length-a.length).forEach(w=>{for(let tries=0;tries<3000;tries++){const [dr,dc]=dirs[R()*dirs.length|0],r=R()*N|0,c=R()*N|0;let ok=true;for(let k=0;k<w.length;k++){const rr=r+dr*k,cc=c+dc*k;if(rr<0||cc<0||rr>=N||cc>=N||(G[rr][cc]&&G[rr][cc]!==w[k])){ok=false;break}}if(!ok)continue;const cells=[];for(let k=0;k<w.length;k++){G[r+dr*k][c+dc*k]=w[k];cells.push((r+dr*k)+','+(c+dc*k))}pos[w]=cells;break}});
+ const L='ABCDEFGHIKLMNOPRSTUWY';for(let r=0;r<N;r++)for(let c=0;c<N;c++)if(!G[r][c])G[r][c]=L[R()*L.length|0];return {G,pos,N}}
+let SEL=null,WS={};
+let HWP=0;document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('.sub button[data-s],#tabs button'))HWP=0},true);
+function hw(){const m=MEET[CUR];if(!m.hwParts)return hwPractice();partsTab(m.hwParts,'hw')}
+function partsTab(parts,which){if(HWP>=parts.length)HWP=0;
+ $('#body').innerHTML=`<div class="sub">${parts.map((p,i)=>`<button class="${i===HWP?'on':''}" data-hp="${i}">${p.label}</button>`).join('')}</div><div id="hwb"></div>`;
+ document.querySelectorAll('[data-hp]').forEach(b=>b.onclick=()=>{HWP=+b.dataset.hp;GUARD=false;partsTab(parts,which)});
+ const p=parts[HWP];if(p.lockUntil&&!(S[p.lockUntil]||{}).done){$('#hwb').innerHTML=`<div class="card"><h2>🔒 ${p.label}</h2><p>${p.lockMsg||'Finish and submit the previous stage first.'}</p></div>`;return}if(p.k==='practice'){hwPractice($('#hwb'))}else if(p.k==='html'){$('#hwb').innerHTML=p.html}else formPart(p.f,$('#hwb'))}
+function lectPin(v){if(v==='2468'){try{localStorage.setItem('ce2_lecview','1')}catch(e){}const t=document.getElementById('lvst');if(t)t.textContent='✅ Lecturer view on: all stages are open on this device.'}}
+function lectOff(){try{localStorage.removeItem('ce2_lecview')}catch(e){}const t=document.getElementById('lvst');if(t)t.textContent='Lecturer view off.'}
+function lectView(){try{return localStorage.getItem('ce2_lecview')==='1'}catch(e){return false}}
+function formPart(F,el){if(F.needs&&!(S[F.needs]||{}).done&&!lectView()){el.innerHTML=`<div class="card"><h2>🔒 ${F.title}</h2><p>${F.lockmsg||'Finish the previous stage first.'}</p></div>`;return}const st=S[F.key]=S[F.key]||{v:{},done:0};save();const D=st.done;GUARD=!D;
+ let h=`<div class="card"><h2>${F.title}</h2>${F.intro||''}`;
+ if(F.ref){const r=F.ref();if(r)h+=`<details class="exbox" open><summary><b class="h">📎 ${r.t}</b></summary>${r.html}</details>`}
+ F.blocks.forEach(B=>{h+=`<h3>${B.h}</h3>${B.html||''}`;(B.fields||[]).forEach(f=>{const v=st.v[f.id];
+  h+=`<div class="q">${CT(String(f.label).replace(/<[^>]+>/g,''))}${f.hint?`<div class="mut">${f.hint}</div>`:''}`;
+  if(f.type==='text')h+=`<input class="fill" style="width:100%" data-f="${f.id}" value="${esc(v||'')}" placeholder="${esc(f.ph||'')}" ${D?'disabled':''}>`;
+  if(f.type==='area')h+=`<textarea data-f="${f.id}" rows="${f.rows||4}" placeholder="${esc(f.ph||'')}" ${D?'disabled':''}>${esc(v||'')}</textarea>${f.words?`<div class="mut" data-wc="${f.id}">${((v||'').match(/\S+/g)||[]).length} words${f.words?' (aim: '+f.words+')':''}</div>`:''}`;
+  if(f.type==='select')h+=`<select data-f="${f.id}" ${D?'disabled':''} style="width:100%"><option value="">— choose —</option>${f.opts.map(o=>`<option ${v===o?'selected':''}>${esc(o)}</option>`).join('')}</select>`;
+  if(f.type==='rate')h+=`<div style="display:flex;gap:6px;flex-wrap:wrap">${[1,2,3,4].map(n=>`<button class="opt ${+v===n?'sel':''}" style="width:auto;display:inline-block;margin:0" data-rate="${f.id}" data-n="${n}" ${D?'disabled':''}>${n}</button>`).join('')}<span class="mut" style="align-self:center">1 = weak · 4 = excellent</span></div>`;
+  if(f.type==='check')h+=f.opts.map((o,i)=>`<label style="display:block;margin:3px 0"><input type="checkbox" data-ck="${f.id}" data-i="${i}" ${(v||[])[i]?'checked':''} ${D?'disabled':''}> ${o}</label>`).join('');
+  if(f.type==='photo')h+=`${v?`<img src="${v}" style="max-width:100%;border-radius:10px;margin:6px 0;display:block">`:'<div class="mut">No photo yet.</div>'}${D?'':`<input type="file" accept="image/*" data-ph="${f.id}">`}`;
+  h+=`</div>`})});
+ const missF=()=>F.blocks.flatMap(B=>B.fields||[]).filter(f=>f.req&&!(st.v[f.id]&&(!Array.isArray(st.v[f.id])||st.v[f.id].some(x=>x)))).map(f=>f.label);
+ const miss=F.blocks.flatMap(B=>B.fields||[]).filter(f=>f.req&&!(st.v[f.id]&&(!Array.isArray(st.v[f.id])||st.v[f.id].some(x=>x)))).map(f=>f.label);
+ h+=D?`<p class="ok"><b>✅ Submitted</b> <span class="mut">${new Date(st.at).toLocaleString()}</span></p>`:`<p class="mut">Your answers save automatically on this device. <span id="fmiss">${miss.length?'Still missing: '+miss.map(esc).join(' · '):''}</span></p><button class="pri" id="fsub" ${miss.length?'disabled':''}>Submit (locks your answers)</button>`;
+ h+=`</div>`;el.innerHTML=h;
+ el.querySelectorAll('[data-f]').forEach(x=>x.oninput=x.onchange=()=>{st.v[x.dataset.f]=x.value;save();const w=el.querySelector(`[data-wc="${x.dataset.f}"]`);if(w)w.textContent=(x.value.match(/\S+/g)||[]).length+' words';const b=$('#fsub');if(b){const ms=missF();b.disabled=!!ms.length;$('#fmiss').textContent=ms.length?'Still missing: '+ms.join(' · '):''}});
+ el.querySelectorAll('[data-rate]').forEach(b=>b.onclick=()=>{st.v[b.dataset.rate]=+b.dataset.n;save();const sy=scrollY;formPart(F,el);scrollTo(0,sy)});
+ el.querySelectorAll('[data-ck]').forEach(c=>c.onchange=()=>{const k=c.dataset.ck;st.v[k]=st.v[k]||[];st.v[k][+c.dataset.i]=c.checked;save();const b=$('#fsub');if(b){const ms=missF();b.disabled=!!ms.length;$('#fmiss').textContent=ms.length?'Still missing: '+ms.join(' · '):''}});
+ el.querySelectorAll('[data-ph]').forEach(inp=>inp.onchange=()=>{const f=inp.files[0];if(!f)return;const img=new Image();img.onload=()=>{const k=Math.min(1,900/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);st.v[inp.dataset.ph]=c.toDataURL('image/jpeg',.72);save();const sy=scrollY;formPart(F,el);scrollTo(0,sy)};img.src=URL.createObjectURL(f)});
+ const b=$('#fsub');if(b)b.onclick=()=>{if(!confirm('Submit now? You cannot change it after this.'))return;st.done=1;st.at=Date.now();save();formPart(F,el)}}
+function hwPractice(host){host=host||$('#body');const m=MEET[CUR],name=ACC.name||'',sk='m'+CUR+'hwset';if(S[sk]===undefined){S[sk]=name?(hash(name)+CUR)%5:Math.random()*5|0;save()}
+ const raw=m.hw[S[sk]],H=Array.isArray(raw)?raw:convHW(raw,m.ins),st=S['m'+CUR+'hw']=S['m'+CUR+'hw']||{a:{},done:0},D=st.done;
+ let n=0,tot=0,sc=0,h=`<div class="card"><div class="wm" style="background-image:url(${wmURL()})"></div><h2>🏠 Homework · ${m.hwT}</h2><p class="mut">30 points · Set ${S[sk]+1} · Don't leave this page while working: left <b id="leftn">${S.left||0}</b>× (recorded). You can submit only once.</p>`;
+ H.forEach((sec,si)=>{h+=`<h3><span class="bloom">${sec.b}</span>${sec.ins}</h3>`;if(sec.ex)h+=`<div class="exbox"><b class="h">👀 Example</b><br>${sec.ex}</div>`;
+  sec.items.forEach((it,ii)=>{const id=si+'_'+ii,a=st.a[id],mx=itemMax(it);if(it.t!=='open'){tot+=mx;sc+=itemScore(it,a,id)}
+   const lab=mx>1?`${n+1}–${n+mx}.`:`${n+1}.`;n+=Math.max(mx,1);h+=`<div class="q"><div class="mut">${lab}</div>`;
+   if(it.q)h+=CT(it.q);
+   if(it.t==='mc'){const ord=st['o'+id]||(st['o'+id]=shuf([0,1,2,3]));h+=ord.map(j=>{let c='opt';if(D){if(j===0)c+=' good';else if(a===j)c+=' badx'}else if(a===j)c+=' sel';return `<button class="${c}" data-id="${id}" data-j="${j}" ${D?'disabled':''}>${CT(it.o[j])}</button>`}).join('')}
+   if(it.t==='tf')h+=['True','False'].map((t,j)=>{const v=j===0;let c='opt';if(D){if(v===it.a)c+=' good';else if(a===v)c+=' badx'}else if(a===v)c+=' sel';return `<button class="${c}" style="display:inline-block;width:auto;margin-right:8px" data-id="${id}" data-tf="${v}" ${D?'disabled':''}>${t}</button>`}).join('');
+   if(it.t==='fill'){h+=`<input class="fill" style="width:100%;max-width:520px" data-id="${id}" value="${esc(a||'')}" ${D?'disabled':''} autocomplete="off" autocapitalize="off" spellcheck="false">`;if(D)h+=` ${itemScore(it,a)?'<span class="ok">✔</span>':`<span class="bad">✘ ${esc(it.acc[0])}</span>`}`}
+   if(it.t==='tap'){const toks=it.s.split(/(\s+)/);h+=`<div style="line-height:2.1">${toks.map((t,j)=>/^\s+$/.test(t)?t:`<span class="tok ${D?(t.includes('*')?(a===j?'hit':'miss'):(a===j?'fp':'')):(a===j?'on':'')}" data-id="${id}" data-tok="${j}">${CT(t.replace(/\*/g,''),1)}</span>${D&&t.includes('*')?`<span class="fix">→${esc(it.fix)}</span>`:''}`).join('')}</div>`}
+   if(it.t==='order'){const ord=st['o'+id]||(st['o'+id]=shuf(it.w.map((_,i)=>i))),used=a||[];h+=`<div class="built">${used.map((i,k)=>`<span class="chip" data-id="${id}" data-un="${k}">${CT(it.w[i],1)}</span>`).join('')||'<span class="mut">tap the words in order ↓</span>'}</div><div>${ord.filter(i=>!used.includes(i)).map(i=>`<span class="chip" data-id="${id}" data-use="${i}">${CT(it.w[i],1)}</span>`).join('')}</div>`;if(D)h+=itemScore(it,a)?'<span class="ok">✔</span>':`<div class="bad">✘ ${esc(it.w.join(' '))}</div>`}
+   if(it.t==='group'){const g=a||{};h+=`<div>${it.items.map((x,i)=>g[i]===undefined?`<span class="chip gchip ${SEL&&SEL.id===id&&SEL.i===i?'sel':''}" data-id="${id}" data-gi="${i}">${CT(x[0])}</span>`:'').join('')||'<span class="mut">All sorted. Tap a card in a box to move it back.</span>'}</div><div class="buckets">${it.groups.map((gn,gi)=>`<div class="bucket" data-id="${id}" data-bk="${gi}"><h4>${esc(gn)}</h4>${it.items.map((x,i)=>g[i]===gi?`<span class="chip ${D?(x[1]===gi?'good':'bad'):''}" data-id="${id}" data-back="${i}">${CT(x[0])}${D&&x[1]!==gi?' → '+esc(it.groups[x[1]]):''}</span>`:'').join('')}</div>`).join('')}</div>`;if(D)h+=`<div class="why">${it.items.filter(x=>g[it.items.indexOf(x)]===undefined).map(x=>'Not sorted: '+esc(x[0])+' → '+esc(it.groups[x[1]])).join('<br>')}</div>`}
+   if(it.t==='search'){const W=WS[CUR+'_'+id]||(WS[CUR+'_'+id]=wsGrid(it,hash((ACC.name||'x')+id+CUR))),f=a||[];const cls=(r,c)=>{const k=r+','+c;if(f.some(w=>W.pos[w].includes(k)))return 'f';if(D&&it.words.some(w=>W.pos[w]&&W.pos[w].includes(k)))return 'm';if(SEL&&SEL.id===id&&SEL.k===k)return 'st';return ''};
+    h+=`<ol class="clues">${it.words.map((w,i)=>`<li>${CT((i+1)+'. '+it.clues[i])}<span class="mut">(${w.length} letters)</span> ${f.includes(w)?'<span class="ok">✔ '+w+'</span>':D?'<span class="bad">✘ '+w+'</span>':''}</li>`).join('')}</ol><div class="mut">Tap the FIRST letter, then the LAST letter of a word. Words go → ↓ ↘ ↗.</div><div class="ws" style="grid-template-columns:repeat(${W.N},1fr)">${W.G.map((row,r)=>row.map((ch,c)=>`<div class="${cls(r,c)}" data-id="${id}" data-ws="${r},${c}">${ch}</div>`).join('')).join('')}</div>`}
+   if(it.t==='cross'){const g=a||{},R=Math.max(...it.e.map(e=>e.d==='d'?e.r+e.a.length:e.r+1)),C=Math.max(...it.e.map(e=>e.d==='a'?e.c+e.a.length:e.c+1)),cells={},num={};it.e.forEach(e=>{num[e.r+','+e.c]=e.n;[...e.a].forEach((ch,k)=>{cells[cellOf(e,k)]=ch})});
+    h+=`<div class="cw" style="grid-template-columns:repeat(${C},1fr);max-width:${Math.min(520,C*42)}px">`;for(let r=0;r<R;r++)for(let c=0;c<C;c++){const k=r+','+c;if(!cells[k]){h+='<div></div>';continue}const v=g[k]||'';h+=`<div class="on">${num[k]?`<span>${num[k]}</span>`:''}<input maxlength="1" data-id="${id}" data-cw="${k}" value="${esc(v)}" class="${D?(v.toUpperCase()===cells[k]?'g':'b'):''}" ${D?'disabled':''} autocomplete="off" autocapitalize="characters"></div>`}h+='</div>';
+    const cl=d=>it.e.filter(e=>e.d===d).sort((x,y)=>x.n-y.n).map(e=>`<li value="${e.n}">${CT(e.n+'. '+e.q)}<span class="mut">(${e.a.length})</span>${D?' → <b>'+e.a+'</b>':''}</li>`).join('');h+=`<div class="grid2" style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div><b>Across →</b><ol class="clues">${cl('a')}</ol></div><div><b>Down ↓</b><ol class="clues">${cl('d')}</ol></div></div>`}
+   if(it.t==='open')h+=`<textarea data-id="${id}" ${D?'disabled':''} placeholder="Write here (your own words)">${esc(a||'')}</textarea><div class="mut">${it.chk.map(c=>'☐ '+esc(c)).join(' · ')}</div>`;
+   if(D&&it.why)h+=`<div class="why">${esc(it.why)}</div>`;
+   h+=`</div>`})});
+ h+=D?`<p><b>Auto-score: ${sc}/${tot}</b> · Create items are checked by your lecturer · locked</p>`:`<button class="pri" id="hc">Submit & check (only once)</button>`;
+ h+=`</div>`;host.innerHTML=h;GUARD=!D;
+ paintCT();
+ if(D)return;const y=()=>{const sy=window.scrollY;hwPractice(host);window.scrollTo(0,sy)};
+ document.querySelectorAll('.opt[data-j]').forEach(b=>b.onclick=()=>{st.a[b.dataset.id]=+b.dataset.j;save();y()});
+ document.querySelectorAll('.opt[data-tf]').forEach(b=>b.onclick=()=>{st.a[b.dataset.id]=b.dataset.tf==='true';save();y()});
+ document.querySelectorAll('[data-tok]').forEach(b=>b.onclick=()=>{st.a[b.dataset.id]=+b.dataset.tok;save();y()});
+ document.querySelectorAll('[data-use]').forEach(b=>b.onclick=()=>{const id=b.dataset.id;st.a[id]=(st.a[id]||[]).concat(+b.dataset.use);save();y()});
+ document.querySelectorAll('[data-un]').forEach(b=>b.onclick=()=>{const id=b.dataset.id;st.a[id]=(st.a[id]||[]).filter((_,k)=>k!==+b.dataset.un);save();y()});
+ document.querySelectorAll('[data-gi]').forEach(b=>b.onclick=()=>{SEL={id:b.dataset.id,i:+b.dataset.gi};y()});
+ document.querySelectorAll('[data-bk]').forEach(b=>b.onclick=e=>{if(!SEL||SEL.id!==b.dataset.id||SEL.i===undefined)return;st.a[SEL.id]=st.a[SEL.id]||{};st.a[SEL.id][SEL.i]=+b.dataset.bk;SEL=null;save();y()});
+ document.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>{if(SEL&&SEL.id===b.dataset.id&&SEL.i!==undefined)return;delete st.a[b.dataset.id][+b.dataset.back];save();y()});
+ document.querySelectorAll('[data-ws]').forEach(b=>b.onclick=()=>{const id=b.dataset.id,k=b.dataset.ws,it=H[+id.split('_')[0]].items[+id.split('_')[1]],W=WS[CUR+'_'+id];
+  if(!SEL||SEL.id!==id||!SEL.k){SEL={id,k};return y()}const [r1,c1]=SEL.k.split(',').map(Number),[r2,c2]=k.split(',').map(Number);SEL=null;
+  const hit=it.words.find(w=>{const p=W.pos[w];if(!p)return false;const a1=p[0],a2=p[p.length-1];return (a1===r1+','+c1&&a2===r2+','+c2)||(a2===r1+','+c1&&a1===r2+','+c2)});
+  if(hit&&!(st.a[id]||[]).includes(hit)){st.a[id]=(st.a[id]||[]).concat(hit);save()}y()});
+ document.querySelectorAll('[data-cw]').forEach(x=>x.oninput=()=>{const id=x.dataset.id;st.a[id]=st.a[id]||{};st.a[id][x.dataset.cw]=x.value.toUpperCase();x.value=x.value.toUpperCase();save();
+  const ins=[...document.querySelectorAll(`[data-cw][data-id="${id}"]`)],[r,c]=x.dataset.cw.split(',').map(Number);if(!x.value)return;const nx=ins.find(i=>i.dataset.cw===r+','+(c+1))||ins.find(i=>i.dataset.cw===(r+1)+','+c);if(nx)nx.focus()});
+ document.querySelectorAll('input.fill,textarea[data-id]').forEach(x=>x.oninput=()=>{st.a[x.dataset.id]=x.value;save()});
+ $('#hc').onclick=()=>{if(!confirm('Submit now? You cannot change your answers after this.'))return;st.done=1;st.at=Date.now();st.left=S.left||0;save();hwPractice(host);window.scrollTo(0,0)}}
+draw();
+</script></body></html>
