@@ -1,0 +1,24 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prototype 6 · Story learning module</title><link rel="stylesheet" href="assets/base.css"><style>.tile{display:block;width:100%;text-align:left;margin:6px 0;padding:10px 12px;border-radius:12px;border:1px solid var(--acc);background:rgba(255,255,255,.05);color:var(--fg)}.tile.ok{border-color:#3ecf8e;background:#3ecf8e33}</style></head><body>
+<div class="wrap"><div class="bar"><button class="tb" onclick="toMenu()">☰ Stories</button><b id="hd"></b><span class="sp"></span><span id="prog" class="pill"></span></div><div id="pg"></div></div>
+<script src="assets/art.js"></script><script src="assets/story.js"></script><script src="assets/common.js"></script><script src="assets/extra.js"></script><script src="assets/base.js"></script>
+<script>let A=0,SC=0,TOT=0;const ACTV=['vocab','who','order','vocab'];
+function start(){A=0;SC=0;TOT=0;part()}
+function part(){$('hd').textContent=ST.title;$('prog').textContent=`Part ${A+1} of 5 · score ${SC}/${TOT}`;scrollTo(0,0);
+ $('pg').innerHTML=`<img class="scene" src="${sceneSrc(SI,A)}" alt=""><div class="card"><div class="kick">${MOUNTAIN[A]}</div><h1 class="t">${esc(ACT_NAME(A))}</h1>${actHTML(A)}<button class="btn ghost" id="ra">🔊 Read to me</button></div><div class="card" id="ac"></div>`;
+ wireGloss($('pg'));let pl;$('ra').onclick=()=>{pl&&pl.stop();pl=playAct(A)};
+ if(A===4){$('ac').innerHTML='<button class="btn" id="fin">Finish the module →</button>';$('fin').onclick=()=>endCard($('pg'),`<p>Your score: <b>${SC}/${TOT}</b></p>`);return}
+ activity(ACTV[A])}
+function next(){const b=document.createElement('button');b.className='btn';b.textContent='Next part →';b.onclick=()=>{A++;part()};$('ac').appendChild(b)}
+function mcq(q,correct,opts,why){TOT++;const c=$('ac');c.innerHTML=`<div class="kick">Check</div><h2>${esc(q)}</h2>`+opts.map(o=>`<button class="opt" data-o="${esc(o)}">${esc(o)}</button>`).join('')+'<div id="fb"></div>';let tries=0;
+ c.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{tries++;if(b.dataset.o===correct){b.classList.add('good');if(tries===1)SC++;c.querySelectorAll('.opt').forEach(x=>x.disabled=true);$('fb').innerHTML=`<p>✅ ${esc(why)}</p>`;next()}
+  else{b.classList.add('bad');b.disabled=true;if(tries>=2){c.querySelectorAll('.opt').forEach(x=>{x.disabled=true;if(x.dataset.o===correct)x.classList.add('good')});$('fb').innerHTML=`<p>The answer is <b>${esc(correct)}</b>. ${esc(why)}</p>`;next()}else $('fb').innerHTML='<p>Not quite. Look at the text again and try once more.</p>'}})}
+function activity(k){const L=ST.acts[A].lines,t=L.map(l=>l[1]).join(' ').toLowerCase(),words=Object.keys(ST.gl);
+ if(k==='who'&&!L.some(l=>l[0]!=='N'))k='vocab';
+ if(k==='vocab'){const w=words.find(w=>t.includes(w))||words[0];mcq(`What does “${w}” mean in this part?`,glDef(w),mcqOpts(glDef(w),words.map(glDef)),`“${w}” = ${ST.gl[w]}`)}
+ if(k==='who'){const l=L.find(l=>l[0]!=='N');const names=Object.values(ST.names).filter(Boolean);const pool=names.length>=3?names:[...names,'The narrator'];mcq(`Who says this? “${l[1]}”`,nameOf(l[0]),shuffle(pool),`${nameOf(l[0])} says it in this part.`)}
+ if(k==='order'){TOT++;const N=L.filter(l=>l[0]==='N'),pick=[0,Math.floor(N.length/2),N.length-1].map(i=>N[i][1]);let need=0,err=0;const c=$('ac');
+  c.innerHTML='<div class="kick">Check</div><h2>Tap the events in the order they happened</h2>'+shuffle(pick.map((x,i)=>[x,i])).map(([x,i])=>`<button class="tile" data-i="${i}">${esc(x)}</button>`).join('')+'<div id="fb"></div>';
+  c.querySelectorAll('.tile').forEach(b=>b.onclick=()=>{if(+b.dataset.i===need){b.classList.add('ok');b.disabled=true;need++;if(need===3){if(!err)SC++;$('fb').innerHTML='<p>✅ Well done: that is the order of events.</p>';next()}}else{err++;$('fb').innerHTML='<p>Not that one yet. What happened first?</p>'}})}}
+pickScreen('Prototype 6 · Story learning module','Read a part of the story, then do a short activity to unlock the next part.',['A picture for every part','Read-aloud button','Story text, vocabulary and questions','Answer, order and choose'],start);
+</script></body></html>

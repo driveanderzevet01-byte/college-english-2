@@ -1,0 +1,14 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prototype 5 · Talking storybook</title><link rel="stylesheet" href="assets/base.css"><style>.book{background:#fbf6ea;color:#2a2418;border-radius:18px;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.5)}.book img{width:100%;aspect-ratio:3/2;object-fit:cover;display:block}.bt{padding:16px 20px 20px;font-family:Georgia,serif;font-size:18px;line-height:1.7}.bt span.s{transition:background .2s;border-radius:4px}.bt span.s.on{background:#ffe39a}.bt .gw{border-bottom-color:#b07a00}.bt b.n{color:#8a3b12}.pgn{display:flex;justify-content:space-between;align-items:center;margin-top:12px}</style></head><body>
+<div class="wrap"><div class="bar"><button class="tb" onclick="toMenu()">☰ Stories</button><b id="hd"></b><span class="sp"></span><span id="prog" class="pill"></span></div><div id="pg"></div></div>
+<script src="assets/art.js"></script><script src="assets/story.js"></script><script src="assets/common.js"></script><script src="assets/extra.js"></script><script src="assets/base.js"></script>
+<script>let A=0,PL=null;
+function start(){A=0;pageB()}
+function pageB(){PL&&PL.stop();$('hd').textContent=ST.title;$('prog').textContent=`Page ${A+1} / 5`;
+ const L=ST.acts[A].lines;$('pg').innerHTML=`<div class="book"><img src="${sceneSrc(SI,A)}" alt=""><div class="bt"><div class="kick" style="color:#8a6a2a">${MOUNTAIN[A]}</div><h2 style="font-family:Georgia,serif;margin:.2em 0 .5em">${esc(ACT_NAME(A))}</h2>${L.map((l,i)=>`<span class="s" id="s${i}">${l[0]!=='N'?`<b class="n">${esc(nameOf(l[0]))}:</b> “${gloss(l[1],ST.gl)}”`:gloss(l[1],ST.gl)}</span> `).join('')}</div></div>
+ <div class="pgn"><button class="btn ghost" id="pv" ${A?'':'disabled'}>← Back</button><button class="btn" id="rd">▶ Read to me</button><button class="btn ghost" id="nx">${A<4?'Next →':'The end →'}</button></div>`;
+ wireGloss($('pg'));scrollTo(0,0);
+ $('rd').onclick=()=>{if(PL){PL.stop();PL=null;$('rd').textContent='▶ Read to me';return}$('rd').textContent='⏸ Stop';PL=playAct(A,i=>{document.querySelectorAll('.s').forEach(x=>x.classList.remove('on'));const s=$('s'+i);s.classList.add('on');s.scrollIntoView({block:'center',behavior:'smooth'})},()=>{PL=null;$('rd').textContent='▶ Read again'})};
+ $('pv').onclick=()=>{A--;pageB()};$('nx').onclick=()=>{PL&&PL.stop();if(A<4){A++;pageB()}else{$('prog').textContent='The end';endCard($('pg'),`<p><b>The lesson of this story</b><br>${esc(ST.ref[0])}</p>`)}}}
+pickScreen('Prototype 5 · Talking storybook','A picture book that reads to you. The sentence lights up while it is read. Tap a dotted word for its meaning.',['A big picture on every page','Read-aloud narration with every sentence','Highlighted sentences and word meanings','Turn pages, tap words'],start);
+</script></body></html>
