@@ -50,7 +50,7 @@ a{color:var(--acc2)}
 <div class="tabs" id="tabs"></div><div id="app"></div>
 </div>
 <div id="shield"><div><div style="font-size:40px">🙈</div><h2>Come back to this page</h2><p class="mut">The page is hidden while you are in another tab, window or app. Leaving during a task is recorded.</p><button class="pri" onclick="document.getElementById('shield').classList.remove('on')">Back to my task</button></div></div>
-<script>
+<script src="../config.js"></script><script>
 const VID=[['1WBuMo7RYZ4O8TkLuG3D-z4Cva-UJyAyd','Video 1'],['1ThH59L57tS5f0DafgCsX_WPUJYNPxEH6','Video 2']];
 const vidForm=(n)=>({key:'f_w4vid'+n,title:'🎬 '+VID[n-1][1]+' · speech analysis',
 intro:`<p>Half A watches <b>Video 1</b> first, Half B watches <b>Video 2</b> first (20 minutes each), then swap. Use earphones.</p><div style="position:relative;width:100%;aspect-ratio:16/9;margin:8px 0"><iframe src="https://drive.google.com/file/d/${VID[n-1][0]}/preview" style="position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:12px" allow="autoplay; fullscreen" allowfullscreen></iframe></div><p class="mut">Video not loading? <a href="https://drive.google.com/file/d/${VID[n-1][0]}/view" target="_blank">Open it in Google Drive ↗</a></p>`,
@@ -126,7 +126,7 @@ const MEET={1:{t:'Meeting 1 · Speech analysis & debate',subs:[['act','🎬 Acti
 
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let ACC={};try{ACC=JSON.parse(localStorage.getItem('ce2vd_acct')||'{}')}catch(e){}if(ACC.name)$('#who').textContent='👤 '+ACC.name;
-const SK='ce2kit_w'+WEEK.n;let S={};try{S=JSON.parse(localStorage.getItem(SK)||'{}')}catch(e){}const save=()=>{try{localStorage.setItem(SK,JSON.stringify(S))}catch(e){}};
+const SK='ce2kit_w'+WEEK.n;let S={};try{S=JSON.parse(localStorage.getItem(SK)||'{}')}catch(e){}const save=()=>{try{localStorage.setItem(SK,JSON.stringify(S))}catch(e){}kitQ()};
 const VOCAB='../index.html';
 const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const hash=s=>{let h=7;for(const c of String(s).toLowerCase())h=(h*31+c.charCodeAt(0))>>>0;return h};
@@ -268,7 +268,7 @@ function formPart(F,el){if(F.needs&&!(S[F.needs]||{}).done&&!lectView()){el.inne
  el.querySelectorAll('[data-rate]').forEach(b=>b.onclick=()=>{st.v[b.dataset.rate]=+b.dataset.n;save();const sy=scrollY;formPart(F,el);scrollTo(0,sy)});
  el.querySelectorAll('[data-ck]').forEach(c=>c.onchange=()=>{const k=c.dataset.ck;st.v[k]=st.v[k]||[];st.v[k][+c.dataset.i]=c.checked;save();const b=$('#fsub');if(b){const ms=missF();b.disabled=!!ms.length;$('#fmiss').textContent=ms.length?'Still missing: '+ms.join(' · '):''}});
  el.querySelectorAll('[data-ph]').forEach(inp=>inp.onchange=()=>{const f=inp.files[0];if(!f)return;const img=new Image();img.onload=()=>{const k=Math.min(1,900/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);st.v[inp.dataset.ph]=c.toDataURL('image/jpeg',.72);save();const sy=scrollY;formPart(F,el);scrollTo(0,sy)};img.src=URL.createObjectURL(f)});
- const b=$('#fsub');if(b)b.onclick=()=>{if(!confirm('Submit now? You cannot change it after this.'))return;st.done=1;st.at=Date.now();save();formPart(F,el)}}
+ const b=$('#fsub');if(b)b.onclick=()=>{if(!confirm('Submit now? You cannot change it after this.'))return;st.done=1;st.at=Date.now();save();kitPush({meet:CUR,part:String(F.title).replace(/<[^>]+>/g,''),ans:JSON.stringify(st.v,(k,v)=>typeof v==='string'&&v.startsWith('data:')?'[photo]':v)});formPart(F,el)}}
 function hwPractice(host){host=host||$('#body');const m=MEET[CUR],name=ACC.name||'',sk='m'+CUR+'hwset';if(S[sk]===undefined){S[sk]=name?(hash(name)+CUR)%5:Math.random()*5|0;save()}
  const raw=m.hw[S[sk]],H=Array.isArray(raw)?raw:convHW(raw,m.ins),st=S['m'+CUR+'hw']=S['m'+CUR+'hw']||{a:{},done:0},D=st.done;
  let n=0,tot=0,sc=0,h=`<div class="card"><div class="wm" style="background-image:url(${wmURL()})"></div><h2>🏠 Homework · ${m.hwT}</h2><p class="mut">30 points · Set ${S[sk]+1} · Don't leave this page while working: left <b id="leftn">${S.left||0}</b>× (recorded). You can submit only once.</p>`;
@@ -290,6 +290,7 @@ function hwPractice(host){host=host||$('#body');const m=MEET[CUR],name=ACC.name|
    if(it.t==='open')h+=`<textarea data-id="${id}" ${D?'disabled':''} placeholder="Write here (your own words)">${esc(a||'')}</textarea><div class="mut">${it.chk.map(c=>'☐ '+esc(c)).join(' · ')}</div>`;
    if(D&&it.why)h+=`<div class="why">${esc(it.why)}</div>`;
    h+=`</div>`})});
+ if(D&&st.sc==null){st.sc=sc;st.tot=tot;save();kitPush({meet:CUR,part:'Homework',score:sc,total:tot,ans:JSON.stringify(st.a)})}
  h+=D?`<p><b>Auto-score: ${sc}/${tot}</b> · Create items are checked by your lecturer · locked</p>`:`<button class="pri" id="hc">Submit & check (only once)</button>`;
  h+=`</div>`;host.innerHTML=h;GUARD=!D;
  paintCT();
@@ -310,5 +311,17 @@ function hwPractice(host){host=host||$('#body');const m=MEET[CUR],name=ACC.name|
   const ins=[...document.querySelectorAll(`[data-cw][data-id="${id}"]`)],[r,c]=x.dataset.cw.split(',').map(Number);if(!x.value)return;const nx=ins.find(i=>i.dataset.cw===r+','+(c+1))||ins.find(i=>i.dataset.cw===(r+1)+','+c);if(nx)nx.focus()});
  document.querySelectorAll('input.fill,textarea[data-id]').forEach(x=>x.oninput=()=>{st.a[x.dataset.id]=x.value;save()});
  $('#hc').onclick=()=>{if(!confirm('Submit now? You cannot change your answers after this.'))return;st.done=1;st.at=Date.now();st.left=S.left||0;save();hwPractice(host);window.scrollTo(0,0)}}
+/* ---- sync kit progress to the lecturer's Sheet (needs ../config.js + a CE2 account) ---- */
+let KT=null;const KAPI=()=>window.CE2_API||'';
+function pracOK(i){const m=MEET[i];if(!m||m.noprac||!m.prac)return false;return m.prac.every((t,j)=>(S['m'+i+'p'+j]||{}).done)}
+function kitSum(){const study=[],hw=[],forms=[],pend=[];Object.keys(MEET).forEach(i=>{if((S['m'+i+'read']||{}).done||pracOK(i))study.push(i);const h=S['m'+i+'hw'];if(h){if(h.done)hw.push(i+': '+(h.sc!=null?h.sc+'/'+h.tot:'done'));else if(Object.keys(h.a||{}).length)pend.push(i)}});
+ Object.keys(S).forEach(k=>{const v=S[k];if(v&&v.v&&v.done)forms.push(k)});return{study,hw,forms,pend,left:S.left||0}}
+function kitPush(ev){if(!KAPI()||!ACC.name||!ACC.pin)return;const st=JSON.stringify(S,(k,v)=>typeof v==='string'&&v.startsWith('data:')?'':v);
+ fetch(KAPI(),{method:'POST',body:JSON.stringify({a:'kit',name:ACC.name,pin:ACC.pin,week:WEEK.n,sum:kitSum(),state:st,ev:ev||null})}).catch(()=>{})}
+function kitQ(){clearTimeout(KT);KT=setTimeout(()=>kitPush(),8000)}
+addEventListener('pagehide',()=>{if(KT){clearTimeout(KT);kitPush()}});
+(async()=>{if(!KAPI()||!ACC.name||!ACC.pin)return;const has=Object.keys(S).some(k=>k!=='left');if(has||sessionStorage.getItem('kitr'+WEEK.n))return;sessionStorage.setItem('kitr'+WEEK.n,'1');
+ try{const r=await(await fetch(KAPI(),{method:'POST',body:JSON.stringify({a:'kitload',name:ACC.name,pin:ACC.pin,week:WEEK.n})})).json();if(r.state){localStorage.setItem(SK,r.state);location.reload()}}catch(e){}})();
+
 draw();
 </script></body></html>
