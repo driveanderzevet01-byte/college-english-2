@@ -30,6 +30,8 @@ function render(N){if(!N||N.err)return;const me=acc.name.toLowerCase(),now=Date.
  Object.keys(N.dl).map(Number).sort((a,b)=>a-b).forEach(w=>{const dl=N.dl[w],t=N.teams.find(x=>x.w===w);if(w>curW)return;
   if(t&&t.sub){done.push(`✅ Week ${w} challenge submitted (v${t.sub.ver})`);return}if(now>dl)return;
   todo.push(`🏆 Week ${w} challenge: ${!t?'not started':!t.ch?'team ready, choose a challenge':'not submitted yet'} · due ${fmt(dl)} <b>(${left(dl)})</b>`)});
+ (N.kits||[]).forEach(k=>{if(k.pend)todo.push(`📘 ${k.w===10?'Topic 10':'Week '+k.w} kit: homework for meeting ${esc(k.pend)} started but not submitted`)});
+ info.push(`📘 Kit homework submitted: <b>${(N.kits||[]).reduce((a,k)=>a+(k.hw?k.hw.split(' · ').length:0),0)}</b>`);
  info.push(`👤 Individual challenge slots left: <b>${Math.max(0,4-N.indiv)}/4</b>`);
  (N.repeats||[]).filter(r=>r.n>=2).forEach(r=>info.push(`🔁 ${esc(r.members.join(' + '))}: ${r.n}/3 times together`));
  info.push(`📖 Vocab drill: <b>${N.vocab}</b>/40 days`,`📚 Readings: <b>${N.readings}</b>/30`,`🧱 Basics topics: <b>${N.basics}</b>/18`,`📝 Quizzes done: <b>${(N.quizzes||[]).length?esc(N.quizzes.map(q=>q.replace(/^Q0?/,'')).join(', ')):'none yet'}</b>`);
