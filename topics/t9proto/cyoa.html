@@ -1,23 +1,30 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Prototype 2 · Choose-your-path</title><link rel="stylesheet" href="assets/base.css"><style>.bag{display:flex;gap:6px;flex-wrap:wrap}.bag span{background:rgba(255,255,255,.08);border:1px solid var(--acc);border-radius:10px;padding:5px 9px;font-size:13px}.end2{border-color:#ff6b7a}</style></head><body>
-<div class="wrap"><div class="bar"><button class="tb" onclick="toMenu()">☰ Stories</button><b id="hd"></b><span class="sp"></span><span id="prog" class="pill"></span></div><div id="pg"></div></div>
-<script src="assets/art.js"></script><script src="assets/story.js"></script><script src="assets/common.js"></script><script src="assets/extra.js"></script><script src="assets/base.js"></script>
-<script>let A=0,BAG=[];
-function start(){A=0;BAG=[];page()}
-function page(){$('hd').textContent=ST.title;$('prog').textContent=`Page ${A+1} of 5 · ${MOUNTAIN[A]}`;scrollTo(0,0);
- $('pg').innerHTML=`<img class="scene" src="${sceneSrc(SI,A)}" alt=""><div class="card"><div class="kick">${MOUNTAIN[A]}</div><h1 class="t">${esc(ACT_NAME(A))}</h1>${actHTML(A)}
- <div class="row"><button class="btn ghost" id="ra">🔊 Read to me</button></div></div><div class="card"><b>🎒 My bag</b><div class="bag" id="bag">${BAG.map(i=>`<span title="${esc(i[1])}">${esc(i[0])}</span>`).join('')||'<span>empty</span>'}</div></div><div class="card" id="dec"></div>`;
- wireGloss($('pg'));let pl;$('ra').onclick=()=>{pl&&pl.stop();pl=playAct(A)};
- const ch=ST.ch.find(c=>c.a===A+1),ho=ST.hold.a===A+1,d=$('dec');
- const cont=()=>{pl&&pl.stop();BAG.push(ITEMS[SI][A]);A++;A>4?fin():page()};
- if(ch){const hasCanon=ch.o.some(o=>o.canon);d.innerHTML=`<h2>${esc(ch.q)}</h2>`+ch.o.map((o,j)=>`<button class="opt" data-j="${j}">${esc(o.t)}</button>`).join('');
-  d.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const o=ch.o[+b.dataset.j];if(!hasCanon||o.canon){d.innerHTML=(o.x.length?`<p class="nar">${o.x.map(esc).join(' ')}</p>`:'')+(ho?holdPart():'<button class="btn" id="go">Continue →</button>');ho?wireHold(cont):$('go').onclick=cont}
-   else{d.classList.add('end2');d.innerHTML=`<div class="kick">Another path</div><p class="nar">${o.x.map(esc).join(' ')}</p><p><b>This path goes a different way from the story.</b> Go back and choose again.</p><button class="btn" id="bk">↩ Go back to the choice</button>`;$('bk').onclick=()=>{d.classList.remove('end2');page()}}})}
- else if(ho){d.innerHTML=holdPart();wireHold(cont)}
+<title>Prototype 2 · Choose-your-path</title><link rel="stylesheet" href="assets/base.css"><style>.lay{display:grid;grid-template-columns:1fr 250px;gap:14px}@media(max-width:820px){.lay{grid-template-columns:1fr}}
+.tree{position:sticky;top:60px}.tn{display:flex;gap:8px;align-items:center;margin:6px 0;font-size:13px}.tn i{width:14px;height:14px;border-radius:50%;border:2px solid var(--acc);flex:0 0 14px}.tn.on i{background:var(--acc)}.tn.cur{font-weight:700;color:var(--acc)}
+.lf{margin:2px 0 2px 22px;font-size:12px;opacity:.8}.lf.found{color:#ff9aa5;opacity:1}.lf.picked{color:var(--acc);opacity:1}
+.bag{display:flex;gap:6px;flex-wrap:wrap}.bag span{background:rgba(255,255,255,.08);border:1px solid var(--acc);border-radius:10px;padding:5px 9px;font-size:13px;animation:fi .5s}</style></head><body>
+<div class="wrap" style="max-width:1100px"><div class="bar"><button class="tb" onclick="toMenu()">☰ Stories</button><b id="hd"></b><span class="sp"></span><span id="prog" class="pill"></span></div><div class="lay"><div id="pg"></div><div><div class="card tree" id="tree"></div></div></div></div>
+<script src="assets/art.js"></script><script src="assets/story.js"></script><script src="assets/common.js"></script><script src="assets/extra.js"></script><script src="assets/branch.js"></script><script src="assets/base.js"></script>
+<script>let A=0,BAG=[],ROUTE={};
+function start(){A=0;BAG=[];ROUTE={};page()}
+function tree(){let h='<b>🌳 Story tree</b>';for(let a=0;a<5;a++){h+=`<div class="tn ${a<A?'on':''} ${a===A?'cur':''}"><i></i>${a+1}. ${esc(ACT_NAME(a))}</div>`;const bp=BRP(SI,a+1);
+ if(bp)bp.o.forEach((o,j)=>{const k=o.go.startsWith('E:')?o.go.slice(2):null;h+=`<div class="lf ${ROUTE[a]===j?'picked':''} ${k&&ENDS.has(SI,k)?'found':''}">${ROUTE[a]===j?'●':'○'} ${k?(ENDS.has(SI,k)?'⚑ '+esc(BR[SI].endings[k][0]):'⚑ ???'):'→ continue'}</div>`})}
+ const E=Object.keys(BR[SI].endings);h+=`<p style="font-size:13px">Endings found: <b>${E.filter(k=>ENDS.has(SI,k)).length}/${E.length}</b></p><b>🎒 Bag</b><div class="bag">${BAG.map(i=>`<span title="${esc(i[1])}">${esc(i[0])}</span>`).join('')||'<span>empty</span>'}</div>`;$('tree').innerHTML=h}
+let PL;function stopPL(){PL&&PL.stop();PL=null}
+function page(){stopPL();$('hd').textContent=ST.title;$('prog').textContent=`Page ${A+1} of 5`;scrollTo(0,0);tree();
+ const L=ST.acts[A].lines,bp=BRP(SI,A+1),cut=bp?bp.i+1:L.length;
+ $('pg').innerHTML=`<img class="scene fadein" src="${sceneSrc(SI,A)}" alt=""><div class="card fadein"><div class="kick">${MOUNTAIN[A]}</div><h1 class="t">${esc(ACT_NAME(A))}</h1>${actHTML(A,{to:cut})}<button class="btn ghost" id="ra">🔊 Read to me</button><div id="rest"></div></div><div id="dec"></div>`;
+ wireGloss($('pg'));$('ra').onclick=()=>{stopPL();PL=playAct(A)};
+ if(bp)choose(bp,cut);else after()}
+function choose(bp,cut){const d=$('dec');d.innerHTML=`<div class="card choice fadein"><div class="kick">Your choice changes the story</div><h2>${esc(bp.q)}</h2>${bp.o.map((o,j)=>`<button class="opt" data-j="${j}">${esc(o.t)}</button>`).join('')}</div>`;
+ d.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const j=+b.dataset.j,o=bp.o[j];ROUTE[A]=j;stopPL();
+  if(o.go.startsWith('E:')){const k=o.go.slice(2);d.innerHTML=`<div class="card alt fadein">${endingCard(SI,k)}<div class="row"><button class="btn" id="bk">↩ Go back to the choice</button><button class="btn ghost" onclick="start()">↺ Start again</button></div></div>`;tree();d.scrollIntoView({behavior:'smooth'});$('bk').onclick=()=>{delete ROUTE[A];choose(bp,cut);tree()};return}
+  const L=ST.acts[A].lines;$('rest').innerHTML=actHTML(A,{lines:[...xLines(o.x),...L.slice(cut)]});wireGloss($('rest'));d.innerHTML='';tree();after()})}
+function after(){const d=$('dec');if(ST.hold.a===A+1){d.innerHTML=`<div class="card choice"><h2>Hold on or let go?</h2><button class="opt" id="hy">${esc(ST.hold.label)}</button><button class="opt" id="hn">Let go</button><div id="hh"></div></div>`;
+  $('hn').onclick=()=>{$('hh').innerHTML='<p class="nar">The story cannot end like this: resilience means trying again.</p>';shakeEl($('dec'))};
+  $('hy').onclick=()=>holdGame($('hh'),ST.hold.label,2000,()=>{$('hh').innerHTML=`<p class="nar">${esc(ST.hold.done)}</p><button class="btn" id="go">Continue →</button>`;$('go').onclick=cont})}
  else{d.innerHTML='<button class="btn" id="go">Continue →</button>';$('go').onclick=cont}}
-function holdPart(){return `<h2>Hold on or give up?</h2><button class="opt" id="hy">${esc(ST.hold.label)}</button><button class="opt" id="hn">Give up and walk away</button><div id="hh"></div>`}
-function wireHold(cont){$('hn').onclick=()=>{$('hh').innerHTML=`<p class="nar">The story could end here: unfinished and sad. Resilience means trying again.</p><button class="btn ghost" onclick="page()">↩ Try again</button>`};
- $('hy').onclick=()=>{holdGame($('hh'),ST.hold.label,2000,()=>{$('hh').innerHTML=`<p class="nar">${esc(ST.hold.done)}</p><button class="btn" id="go">Continue →</button>`;$('go').onclick=cont})}}
-function fin(){$('prog').textContent='The end';BAG.push(ITEMS[SI][4]);endCard($('pg'),`<p><b>🎒 What you collected</b><br>${BAG.map(i=>`<span class="pill">${esc(i[0])}</span>`).join('')}</p>`)}
-pickScreen('Prototype 2 · Choose-your-path adventure','Read each page, then decide what happens. Some choices end the story early: go back and choose again.',['A picture for every page','Optional read-aloud of each page','The story text, glossary and your writing','Choices, a bag of items, going back'],start);
+function cont(){stopPL();BAG.push(ITEMS[SI][A]);toast('🎒 '+esc(ITEMS[SI][A][0]));A++;A>4?fin():page()}
+function fin(){tree();$('prog').textContent='The end';endCard($('pg'),`<div class="card choice">${endingCard(SI,'true')}</div><p><b>🎒 What you collected</b><br>${BAG.map(i=>`<span class="pill">${esc(i[0])}</span>`).join('')}</p>`);tree()}
+pickScreen('Prototype 2 · Choose-your-path adventure','Every choice changes where the story goes. There are 4 endings per story: one true ending and three alternate endings. Can you find them all?',['A picture for every page and a live story tree','Read-aloud for every page','The story, its alternate endings and your writing','Choices, a bag of items, going back to try another path'],start);
 </script></body></html>

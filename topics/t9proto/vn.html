@@ -63,6 +63,8 @@ button{font:inherit;cursor:pointer}
  #por{width:26vw;bottom:auto;top:calc(52vh - 26vw - 6px);left:8px}
  #top{flex-wrap:wrap;padding:8px}#top .tb{font-size:12px;padding:5px 9px}#mtl{display:none}#mt i{width:16px}
 }
+#stage.shk{animation:shk .55s}@keyframes shk{20%{transform:translate(-8px,4px)}40%{transform:translate(7px,-5px)}60%{transform:translate(-5px,3px)}80%{transform:translate(4px,-2px)}}
+#por{transition:opacity .35s,transform .45s cubic-bezier(.2,1.4,.4,1)}#por{transform:translateX(-40px) scale(.9)}#por.on{transform:none}
 </style></head><body>
 <div id="pick"><h1>Prototype 1 · Visual Novel</h1><div class="sub">A story told through scenes, character names, voices and choices. Pick a story to try.</div><div class="grid" id="cards"></div>
 <div class="vark" style="max-width:760px;margin-top:22px;--acc:#9fd">
@@ -77,7 +79,7 @@ button{font:inherit;cursor:pointer}
 <div class="ov" id="ch"><div class="card" id="chc"></div></div>
 <div class="ov" id="ho"><div class="card" id="hoc"></div></div>
 <div class="ov" id="end"><div class="card" id="endc"></div></div></div>
-<script src="assets/art.js"></script><script src="assets/story.js"></script><script src="assets/common.js"></script>
+<script src="assets/art.js"></script><script src="assets/story.js"></script><script src="assets/common.js"></script><script src="assets/branch.js"></script>
 <script>
 let SI=0,ST,A=0,L=0,Q2=[],typing=null,auto=false,FX,busy=false,picks=[],log=[],curBg='A';
 const $=id=>document.getElementById(id);
@@ -92,6 +94,7 @@ function nextAct(){A++;if(A>5)return finish();L=0;setBg(A-1);mtn();const a=ST.ac
  Q2=a.lines.map((l,i)=>({sp:l[0],t:l[1],e:l[2],au:clip(SI+1,A,i+1),i}));
  $('actk').textContent='Act '+A+' · '+MOUNTAIN[A-1];$('actt').textContent=a.h.split('· ')[1];$('acts').textContent=ST.title;
  $('act').classList.remove('on');void $('act').offsetWidth;$('act').classList.add('on');busy=true;$('txt').innerHTML='';$('name').style.display='none';
+ if(A===3){setTimeout(()=>{$('stage').classList.add('shk');setTimeout(()=>$('stage').classList.remove('shk'),600)},900)}
  setTimeout(()=>{busy=false;$('act').classList.remove('on');step()},2600)}
 function show(it){const nm=ST.names[it.sp]||'';$('name').style.display=nm?'block':'none';$('name').textContent=nm;$('name').style.background=ST.col[it.sp]||'var(--acc)';
  const pi=nm?portOf(SI,it.sp,it.e,A):null,por=$('por');
@@ -101,14 +104,18 @@ function show(it){const nm=ST.names[it.sp]||'';$('name').style.display=nm?'block
  VOICE.play(it.au&&VOICE.on?it.au:null,()=>{if(auto)setTimeout(()=>{if(auto&&!busy)adv()},700)});
  if(!it.au&&auto)setTimeout(()=>{if(auto&&!busy)adv()},2500+plain.length*35)}
 function step(){if(L>=Q2.length)return nextAct();const it=Q2[L];show(it);
- const c=ST.ch.find(c=>c.a===A&&c.i===it.i&&!it.x);const h=ST.hold.a===A&&ST.hold.i===it.i&&!it.x;
+ const bp=BRP(SI,A),c=bp&&bp.i===it.i&&!it.x?bp:null;const h=ST.hold.a===A&&ST.hold.i===it.i&&!it.x;
  if(c||h){busy=true;setTimeout(()=>{c?choice(c):hold()},Math.min(3500,900+it.t.length*30))}}
 function adv(){if(busy)return;if(typing){clearInterval(typing);typing=null;$('txt').innerHTML=gloss(Q2[L].t,ST.gl);return}SND.sfx('tick');L++;step()}
-function choice(c){$('chc').innerHTML=`<h2>${esc(c.q)}</h2>`+c.o.map((o,j)=>`<button class="opt" data-j="${j}">${esc(o.t)}</button>`).join('');$('ch').classList.add('on');
- $('chc').querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const o=c.o[+b.dataset.j];picks.push([c.q,o.t]);SND.sfx('tick');$('ch').classList.remove('on');busy=false;
-  Q2.splice(L+1,0,...o.x.map(t=>({sp:'N',t,x:1})));adv()})}
-function hold(){const h=ST.hold;$('ho').classList.add('on');holdGame($('hoc'),h.label,2200,()=>{SND.sfx(['clang','beep','spark'][SI]);$('ho').classList.remove('on');busy=false;Q2.splice(L+1,0,{sp:'N',t:h.done,x:1});adv()})}
-function finish(){VOICE.stop();$('endc').innerHTML=`<h2>The end · ${esc(ST.title)}</h2><p>You walked up the story mountain: ${MOUNTAIN.map(m=>`<span class="pill">${m}</span>`).join('')}</p>
+function choice(c){$('chc').innerHTML=`<div style="font-size:12px;letter-spacing:.2em;color:var(--acc);text-transform:uppercase">Your choice changes the story</div><h2>${esc(c.q)}</h2>`+c.o.map((o,j)=>`<button class="opt" data-j="${j}">${esc(o.t)}</button>`).join('');$('ch').classList.add('on');
+ $('chc').querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const o=c.o[+b.dataset.j];picks.push([c.q,o.t]);SND.sfx('tick');$('ch').classList.remove('on');
+  if(o.go.startsWith('E:')){busy=true;return altEnd(o.go.slice(2),c)}busy=false;
+  Q2.splice(L+1,0,...(o.x||[]).map(t=>({sp:'N',t,x:1})));adv()})}
+function altEnd(k,c){VOICE.stop();$('stage').classList.add('shk');setTimeout(()=>$('stage').classList.remove('shk'),600);
+ $('endc').innerHTML=endingCard(SI,k)+`<p><button class="opt" style="text-align:center" id="bkc">↩ Go back to the choice</button><button class="opt" style="text-align:center" onclick="$('end').classList.remove('on');start(SI)">↺ Start again</button><button class="opt" style="text-align:center" onclick="$('end').classList.remove('on');menu()">☰ Other stories</button></p>`;
+ $('end').classList.add('on');$('bkc').onclick=()=>{$('end').classList.remove('on');picks.pop();choice(c)}}
+function hold(){const h=ST.hold;$('ho').classList.add('on');holdGame($('hoc'),h.label,2200,()=>{$('stage').classList.add('shk');setTimeout(()=>$('stage').classList.remove('shk'),600);SND.sfx(['clang','beep','spark'][SI]);$('ho').classList.remove('on');busy=false;Q2.splice(L+1,0,{sp:'N',t:h.done,x:1});adv()})}
+function finish(){VOICE.stop();$('endc').innerHTML=endingCard(SI,'true')+`<p>You walked up the story mountain: ${MOUNTAIN.map(m=>`<span class="pill">${m}</span>`).join('')}</p>
 <p><b>Your choices</b><br>${picks.map(p=>`<span class="pill">${esc(p[1])}</span>`).join(' ')||'—'}</p>
 <p><b>Think & write</b><br>1. ${esc(ST.ref[0])}</p><textarea id="r1"></textarea><p>2. ${esc(ST.ref[1])}</p><textarea id="r2"></textarea>
 <p><button class="opt" style="text-align:center" onclick="saveR()">⬇ Save my writing (.txt)</button><button class="opt" style="text-align:center" onclick="start(SI)">↺ Play again (try other choices)</button><button class="opt" style="text-align:center" onclick="$('end').classList.remove('on');menu()">☰ Other stories</button></p>

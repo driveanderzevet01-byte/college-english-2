@@ -1,32 +1,64 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Prototype 3 · Story-gated mini games</title><link rel="stylesheet" href="assets/base.css"><style>.tile{display:inline-block;margin:5px;padding:10px 12px;border-radius:12px;border:1px solid var(--acc);background:rgba(255,255,255,.05);color:var(--fg);text-align:left}.tile.on{background:var(--acc);color:#111}.tile.ok{border-color:#3ecf8e;background:#3ecf8e33;pointer-events:none}.cols{display:grid;grid-template-columns:1fr 1fr;gap:8px}#cv{width:100%;height:320px;border-radius:14px;background:rgba(0,0,0,.35);touch-action:manipulation;display:block}.shake{animation:sh .35s}@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}</style></head><body>
+<title>Prototype 3 · Story-gated mini games</title><link rel="stylesheet" href="assets/base.css"><style>.tile{display:inline-block;margin:5px;padding:10px 12px;border-radius:12px;border:1px solid var(--acc);background:rgba(255,255,255,.05);color:var(--fg);text-align:left}.tile.on{background:var(--acc);color:#111}.tile.ok{border-color:#3ecf8e;background:#3ecf8e33;pointer-events:none}.cols{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#cv{width:100%;height:min(62vh,430px);border-radius:14px;display:block;touch-action:none;background:#000}.hud{display:flex;justify-content:space-between;font-weight:700;margin:6px 2px}.ctl{display:flex;gap:8px;margin-top:8px}.ctl button{flex:1;padding:16px;border-radius:14px;border:2px solid var(--acc);background:rgba(255,255,255,.06);color:var(--fg);font-size:18px;touch-action:none;user-select:none}</style></head><body>
 <div class="wrap"><div class="bar"><button class="tb" onclick="toMenu()">☰ Stories</button><b id="hd"></b><span class="sp"></span><span id="prog" class="pill"></span></div><div id="pg"></div></div>
-<script src="assets/art.js"></script><script src="assets/story.js"></script><script src="assets/common.js"></script><script src="assets/extra.js"></script><script src="assets/base.js"></script>
-<script>let A=0;const GAMES=['order','match','catch','fill'];
+<script src="assets/art.js"></script><script src="assets/story.js"></script><script src="assets/common.js"></script><script src="assets/extra.js"></script><script src="assets/branch.js"></script><script src="assets/base.js"></script>
+<script>let A=0;
+const ARC=[{main:'block',alt:'ring',mt:['Hold the line','Kaito’s men attack the children. Move your shield left and right to block every hit.'],at:['Brace the shield','Press at the exact moment each attack lands.']},
+ {main:'sneak',alt:'block',mt:['Hold your breath','BTs float past. Hold the button while a BT is near, and breathe when it moves away. Do not run out of breath!'],at:['Cover BB','Timefall is falling. Move your cape left and right to keep the drops off BB’s pod.']},
+ {main:'ring',alt:'block',mt:['Time the spell','Tap when the shrinking ring touches the gold circle.'],at:['Fists up','Your magic is gone. Block the spells with your fists.']}];
+const GATES=()=>['order','main','match','alt'];
 function start(){A=0;readAct()}
 function readAct(){$('hd').textContent=ST.title;$('prog').textContent=`Part ${A+1} of 5 · ${'★'.repeat(A)}${'☆'.repeat(4-A)}`;scrollTo(0,0);
- $('pg').innerHTML=`<img class="scene" src="${sceneSrc(SI,A)}" alt=""><div class="card"><div class="kick">${MOUNTAIN[A]}</div><h1 class="t">${esc(ACT_NAME(A))}</h1>${actHTML(A)}</div><div class="row"><button class="btn" id="go">${A<4?'🔒 Unlock the next part':'Finish'}</button></div>`;
- wireGloss($('pg'));$('go').onclick=()=>A<4?gate(GAMES[A]):endCard($('pg'),'<p>You unlocked all 5 parts.</p>')}
-function win(){SND.sfx&&SND.sfx('tick');$('gm').innerHTML+=`<p class="nar">✅ Unlocked!</p><button class="btn" id="nx">Read part ${A+2} →</button>`;$('nx').onclick=()=>{A++;readAct()}}
-function gate(kind){scrollTo(0,0);$('prog').textContent=`Gate ${A+1} of 4`;const L=ST.acts[A].lines,N=L.filter(l=>l[0]==='N'),words=Object.keys(ST.gl);
- const head={order:'Put the events in order',match:'Match each word to its meaning',catch:'Catch 6 glowing lights in 15 seconds',fill:'Complete the sentence'}[kind];
- $('pg').innerHTML=`<div class="card" id="gm"><div class="kick">Gate ${A+1} · mini game</div><h2>${head}</h2><div id="g"></div></div>`;const g=$('g');
- if(kind==='order'){const pick=[0,Math.floor(N.length/2),N.length-1].map(i=>N[i][1]);let need=0;const sh=shuffle(pick.map((t,i)=>[t,i]));
-  g.innerHTML='<p>Tap the 3 events from the part you just read, first to last.</p>'+sh.map(([t,i])=>`<button class="tile" data-i="${i}">${esc(t)}</button>`).join('');
-  g.querySelectorAll('.tile').forEach(b=>b.onclick=()=>{if(+b.dataset.i===need){b.classList.add('ok');b.textContent=(need+1)+'. '+b.textContent;need++;if(need===3)win()}else{g.classList.add('shake');setTimeout(()=>g.classList.remove('shake'),400)}})}
- if(kind==='match'){const ws=shuffle(words).slice(0,4);let sel=null,done=0;
+ $('pg').innerHTML=`<img class="scene fadein" src="${sceneSrc(SI,A)}" alt=""><div class="card"><div class="kick">${MOUNTAIN[A]}</div><h1 class="t">${esc(ACT_NAME(A))}</h1>${actHTML(A)}</div><div class="row"><button class="btn" id="go">${A<4?'🔒 Play to unlock part '+(A+2):'Finish'}</button></div>`;
+ wireGloss($('pg'));$('go').onclick=()=>A<4?gate(GATES()[A]):endCard($('pg'),`<div class="card choice">${endingCard(SI,'true')}</div>`)}
+function win(msg){SND.sfx&&SND.sfx('tick');const g=$('gm');g.insertAdjacentHTML('beforeend',`<p class="nar">✅ ${msg||'Unlocked!'}</p><button class="btn" id="nx">Read part ${A+2} →</button>`);$('nx').onclick=()=>{A++;readAct()};$('nx').scrollIntoView({behavior:'smooth',block:'center'})}
+function gate(kind){scrollTo(0,0);$('prog').textContent=`Gate ${A+1} of 4`;const L=ST.acts[A].lines,N=L.filter(l=>l[0]==='N'),words=Object.keys(ST.gl);const C=ARC[SI];
+ if(kind==='main'||kind==='alt'){const t=kind==='main'?C.mt:C.at,type=C[kind];$('pg').innerHTML=`<div class="card" id="gm"><div class="kick">Gate ${A+1} · arcade</div><h2>${t[0]}</h2><p>${t[1]}</p><div class="hud"><span id="hl"></span><span id="hs"></span></div><canvas id="cv"></canvas><div class="ctl" id="ctl"></div><div class="row"><button class="btn" id="st">▶ Start</button></div></div>`;$('st').onclick=()=>{$('st').remove();ARCADE[type]()};return}
+ const head={order:'Put the events in order',match:'Match each word to its meaning'}[kind];
+ $('pg').innerHTML=`<div class="card" id="gm"><div class="kick">Gate ${A+1} · puzzle</div><h2>${head}</h2><div id="g"></div></div>`;const g=$('g');
+ if(kind==='order'){const pick=[0,Math.floor(N.length/3),Math.floor(2*N.length/3),N.length-1].map(i=>N[i][1]);let need=0;
+  g.innerHTML='<p>Tap the 4 events from the part you just read, first to last.</p>'+shuffle(pick.map((t,i)=>[t,i])).map(([t,i])=>`<button class="tile" data-i="${i}">${esc(t)}</button>`).join('');
+  g.querySelectorAll('.tile').forEach(b=>b.onclick=()=>{if(+b.dataset.i===need){b.classList.add('ok');b.textContent=(need+1)+'. '+b.textContent;if(++need===4)win('The events are in order.')}else shakeEl(g)})}
+ if(kind==='match'){const ws=shuffle(words).slice(0,5);let sel=null,done=0;
   g.innerHTML=`<p>Tap a word, then its meaning.</p><div class="cols"><div>${shuffle(ws).map(w=>`<button class="tile" data-w="${w}">${esc(w)}</button>`).join('')}</div><div>${shuffle(ws).map(w=>`<button class="tile" data-d="${w}">${esc(glDef(w))}</button>`).join('')}</div></div>`;
   g.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{g.querySelectorAll('[data-w]').forEach(x=>x.classList.remove('on'));b.classList.add('on');sel=b.dataset.w});
-  g.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{if(!sel)return;if(b.dataset.d===sel){b.classList.add('ok');g.querySelector(`[data-w="${sel}"]`).classList.replace('on','ok');sel=null;if(++done===4)win()}else{b.classList.add('shake');setTimeout(()=>b.classList.remove('shake'),400)}})}
- if(kind==='catch'){g.innerHTML='<p>Tap the lights before they fall. They stand for the courage the character keeps.</p><canvas id="cv"></canvas><p id="cs"></p><button class="btn" id="cg">▶ Start</button>';$('cg').onclick=()=>{$('cg').remove();play()};
-  function play(){const cv=$('cv'),c=cv.getContext('2d'),W=cv.width=cv.clientWidth,H=cv.height=cv.clientHeight;let O=[],hit=0,t0=performance.now(),on=1;
-   cv.onclick=e=>{const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;O.forEach(o=>{if(!o.d&&Math.hypot(o.x-x,o.y-y)<o.r+12){o.d=1;hit++}})};
-   (function f(t){if(!on)return;const el=(t-t0)/1000;c.clearRect(0,0,W,H);if(Math.random()<.04)O.push({x:20+Math.random()*(W-40),y:-20,r:14+Math.random()*8,v:1.2+Math.random()*1.6});
-    O.forEach(o=>{o.y+=o.v;if(o.d)return;const gr=c.createRadialGradient(o.x,o.y,2,o.x,o.y,o.r);gr.addColorStop(0,'#fff');gr.addColorStop(.4,getComputedStyle(document.documentElement).getPropertyValue('--acc'));gr.addColorStop(1,'transparent');c.fillStyle=gr;c.beginPath();c.arc(o.x,o.y,o.r,0,7);c.fill()});
-    O=O.filter(o=>o.y<H+30);$('cs').textContent=`Caught: ${hit}/6 · ${Math.max(0,15-el).toFixed(0)} s`;
-    if(hit>=6){on=0;win();return}if(el>15){on=0;$('cs').innerHTML='Time is up. Resilience = try again! <button class="btn" id="cr">↺ Again</button>';$('cr').onclick=()=>{$('cr').remove();play()};return}requestAnimationFrame(f)})(t0)}}
- if(kind==='fill'){const all=ST.acts.flatMap(a=>a.lines.map(l=>l[1]));let w=words.find(w=>L.some(l=>new RegExp('\\b'+w+'\\b','i').test(l[1])))||words[0];const s=L.map(l=>l[1]).find(t=>new RegExp('\\b'+w+'\\b','i').test(t))||all.find(t=>new RegExp('\\b'+w+'\\b','i').test(t));
-  const o=mcqOpts(w,words);g.innerHTML=`<p class="nar">${esc(s).replace(new RegExp('\\b'+w+'\\b','i'),'_____')}</p>`+o.map(x=>`<button class="opt" data-o="${esc(x)}">${esc(x)}</button>`).join('');
-  g.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{if(b.dataset.o===w){b.classList.add('good');g.querySelectorAll('.opt').forEach(x=>x.disabled=true);win()}else{b.classList.add('bad');b.disabled=true}})}}
-pickScreen('Prototype 3 · Story-gated mini games','Play a small game to unlock each new part of the story. Every game uses what you just read.',['Pictures and moving targets','Sounds when you win','The story text and glossary','Ordering, matching, catching and choosing'],start);
+  g.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{if(!sel)return;if(b.dataset.d===sel){b.classList.add('ok');g.querySelector(`[data-w="${sel}"]`).classList.replace('on','ok');sel=null;if(++done===5)win('All words matched.')}else shakeEl(b)})}}
+/* arcade engine */
+function arena(){const cv=$('cv'),c=cv.getContext('2d'),dpr=devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr;c.scale(dpr,dpr);const bg=new Image();bg.src=sceneSrc(SI,A);
+ const acc=getComputedStyle(document.documentElement).getPropertyValue('--acc').trim()||'#7cf';
+ return{cv,c,W,H,acc,bgd(){if(bg.complete){const r=Math.max(W/bg.width,H/bg.height);c.globalAlpha=.55;c.drawImage(bg,(W-bg.width*r)/2,(H-bg.height*r)/2,bg.width*r,bg.height*r);c.globalAlpha=1}else{c.fillStyle='#000';c.fillRect(0,0,W,H)}c.fillStyle='rgba(0,0,0,.35)';c.fillRect(0,0,W,H)}}}
+function lose(retry){$('hs').innerHTML='💔 Out of lives. Heroes get up again!';$('gm').insertAdjacentHTML('beforeend','<div class="row" id="rr"><button class="btn">↺ Try again</button></div>');$('rr').onclick=()=>{$('rr').remove();retry()}}
+const hearts=n=>'❤️'.repeat(Math.max(0,n))+'🖤'.repeat(Math.max(0,3-n));
+const ARCADE={
+ block(){const g=arena(),{c,W,H}=g;let x=1,lives=3,got=0,O=[],t0=performance.now(),last=0,on=1;const need=12,lw=W/3;
+  $('ctl').innerHTML='<button id="lf">◀</button><button id="rt">▶</button>';$('lf').onpointerdown=()=>x=Math.max(0,x-1);$('rt').onpointerdown=()=>x=Math.min(2,x+1);
+  g.cv.onpointerdown=e=>{const r=g.cv.getBoundingClientRect();x=Math.min(2,Math.floor((e.clientX-r.left)/lw))};onkeydown=e=>{if(e.key==='ArrowLeft')x=Math.max(0,x-1);if(e.key==='ArrowRight')x=Math.min(2,x+1)};
+  (function f(t){if(!on||!g.cv.isConnected)return;const el=(t-t0)/1000,sp=2.2+el*.08;if(t-last>Math.max(420,900-el*25)){O.push({l:Math.random()*3|0,y:-20});last=t}
+   g.bgd();for(let i=0;i<3;i++){c.strokeStyle='rgba(255,255,255,.12)';c.beginPath();c.moveTo(i*lw,0);c.lineTo(i*lw,H);c.stroke()}
+   O.forEach(o=>{o.y+=sp;c.fillStyle='#ff6b7a';c.beginPath();c.arc(o.l*lw+lw/2,o.y,12,0,7);c.fill();c.strokeStyle='#fff';c.lineWidth=2;c.stroke()});
+   const py=H-46;c.fillStyle=g.acc;c.fillRect(x*lw+lw*.15,py,lw*.7,16);c.fillStyle='#fff';c.font='600 13px sans-serif';c.textAlign='center';c.fillText(['shield','cape','fists'][SI],x*lw+lw/2,py+12);
+   O=O.filter(o=>{if(o.y>py-8&&o.y<py+20&&o.l===x){got++;SND.sfx&&SND.sfx('tick');return false}if(o.y>H){lives--;shakeEl(g.cv);return false}return true});
+   $('hl').textContent=hearts(lives);$('hs').textContent=`Blocked ${got}/${need}`;
+   if(got>=need){on=0;win('You held the line!');return}if(lives<=0){on=0;lose(ARCADE.block);return}requestAnimationFrame(f)})(t0)},
+ sneak(){const g=arena(),{c,W,H}=g;let hold=0,breath=100,lives=3,on=1,t0=performance.now(),bx=-80,dir=1,dur=22,hitCD=0;
+  $('ctl').innerHTML='<button id="hb">Hold breath</button>';const hb=$('hb');hb.onpointerdown=e=>{e.preventDefault();hold=1};hb.onpointerup=hb.onpointerleave=()=>hold=0;
+  g.cv.onpointerdown=()=>hold=1;g.cv.onpointerup=()=>hold=0;
+  (function f(t){if(!on||!g.cv.isConnected)return;const el=(t-t0)/1000;bx+=dir*(2+el*.05);if(bx>W+80){dir=-1}if(bx<-80){dir=1}
+   const near=Math.abs(bx-W/2)<W*.22;breath=Math.max(0,Math.min(100,breath+(hold?-.55:.9)));hitCD=Math.max(0,hitCD-1);
+   if(((near&&!hold)||breath<=0)&&!hitCD){lives--;hitCD=70;shakeEl(g.cv);breath=Math.max(breath,30)}
+   g.bgd();c.fillStyle=near?'rgba(255,60,80,.18)':'rgba(0,0,0,0)';c.fillRect(0,0,W,H);
+   c.fillStyle='rgba(10,10,10,.9)';c.beginPath();c.ellipse(bx,H*.38,26,60,0,0,7);c.fill();c.fillStyle='rgba(255,255,255,.7)';c.beginPath();c.arc(bx-7,H*.3,3,0,7);c.arc(bx+7,H*.3,3,0,7);c.fill();
+   c.fillStyle=g.acc;c.beginPath();c.arc(W/2,H-70,18,0,7);c.fill();c.fillStyle='#fff';c.font='600 13px sans-serif';c.textAlign='center';c.fillText(hold?'holding…':'breathing',W/2,H-40);
+   c.fillStyle='rgba(255,255,255,.2)';c.fillRect(20,20,W-40,10);c.fillStyle=breath<25?'#ff6b7a':'#9fe3ff';c.fillRect(20,20,(W-40)*breath/100,10);
+   $('hl').textContent=hearts(lives);$('hs').textContent=`Survive ${Math.max(0,dur-el).toFixed(0)} s`;
+   if(el>=dur){on=0;win('The BTs passed by.');return}if(lives<=0){on=0;lose(ARCADE.sneak);return}requestAnimationFrame(f)})(t0)},
+ ring(){const g=arena(),{c,W,H}=g;let r=1,lives=3,hit=0,on=1,sp=.012,pos={x:W/2,y:H/2};const need=8;
+  const tap=()=>{if(!on)return;if(Math.abs(r-.3)<.07){hit++;sp+=.002;SND.sfx&&SND.sfx('tick');r=1;pos={x:60+Math.random()*(W-120),y:60+Math.random()*(H-120)}}else{lives--;shakeEl(g.cv);r=1}};
+  g.cv.onpointerdown=tap;$('ctl').innerHTML='<button id="tp">Cast!</button>';$('tp').onpointerdown=tap;onkeydown=e=>{if(e.key===' ')tap()};
+  (function f(){if(!on||!g.cv.isConnected)return;r-=sp;if(r<.15){lives--;shakeEl(g.cv);r=1}g.bgd();const R=Math.min(W,H)*.35;
+   c.strokeStyle='#ffc857';c.lineWidth=6;c.beginPath();c.arc(pos.x,pos.y,R*.3,0,7);c.stroke();c.strokeStyle=g.acc;c.lineWidth=4;c.beginPath();c.arc(pos.x,pos.y,R*r,0,7);c.stroke();
+   c.fillStyle='rgba(255,200,87,.25)';c.beginPath();c.arc(pos.x,pos.y,R*.3,0,7);c.fill();
+   $('hl').textContent=hearts(lives);$('hs').textContent=`Hits ${hit}/${need}`;if(hit>=need){on=0;win('Perfect timing!');return}if(lives<=0){on=0;lose(ARCADE.ring);return}requestAnimationFrame(f)})()}};
+pickScreen('Prototype 3 · Story-gated mini games','Each part of the story is locked behind a game that comes from the story itself: protect, sneak, time your magic, put events in order and match words. You have 3 lives in every game.',['Arcade games drawn from the story scenes','Sound effects when you hit or miss','The story text, word matching and ordering','Moving, tapping, holding and timing'],start);
 </script></body></html>
